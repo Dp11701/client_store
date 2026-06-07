@@ -3,7 +3,8 @@
 import React, { Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import ProductCard from '@/components/common/ProductCard';
-import { PRODUCTS } from '@/data/mock';
+import { fetchProducts } from '@/lib/api';
+import type { Product } from '@/types';
 import { cn } from '@/lib/utils';
 
 // ── Sort / Filter config ───────────────────────────────────────────────────────
@@ -57,13 +58,38 @@ function SearchContent() {
   const [sort,       setSort]       = useState<SortValue>('relevance');
   const [priceIdx,   setPriceIdx]   = useState(0);
   const [activeTag,  setActiveTag]  = useState('Tất cả');
+  const [catalog, setCatalog] = useState<Product[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Sync URL → local query state
+  useEffect(() => {
+    let cancelled = false;
+    setCatalogLoading(true);
+    const searchQ = query.trim();
+    fetchProducts(searchQ ? { search: searchQ } : undefined)
+      .then((list) => {
+        if (!cancelled) setCatalog(list);
+      })
+      .finally(() => {
+        if (!cancelled) setCatalogLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [query]);
+
+  // Sync URL → local query + tag filter
   useEffect(() => {
     const q = searchParams.get('q') ?? '';
+    const tagRaw = searchParams.get('tag');
     setQuery(q);
     setInputValue(q);
+    if (tagRaw) {
+      const tag = decodeURIComponent(tagRaw);
+      if ((FILTER_TAGS as readonly string[]).includes(tag)) {
+        setActiveTag(tag);
+      }
+    }
   }, [searchParams]);
 
   // Focus input on mount
@@ -83,7 +109,7 @@ function SearchContent() {
     const priceRange = PRICE_RANGES[priceIdx];
     const normQ      = normalise(query);
 
-    let list = PRODUCTS.filter((p) => {
+    let list = catalog.filter((p) => {
       // Text search
       if (normQ) {
         const haystack = normalise(`${p.title} ${p.collection} ${p.description}`);
@@ -114,17 +140,17 @@ function SearchContent() {
     }
 
     return list;
-  }, [query, sort, priceIdx, activeTag]);
+  }, [catalog, query, sort, priceIdx, activeTag]);
 
   // ── Suggestions (quick results in header) ──
   const [showSuggest, setShowSuggest] = useState(false);
   const suggestions = useMemo(() => {
     if (!inputValue.trim()) return [];
     const normV = normalise(inputValue.trim());
-    return PRODUCTS.filter((p) =>
+    return catalog.filter((p) =>
       normalise(p.title).includes(normV)
     ).slice(0, 5);
-  }, [inputValue]);
+  }, [inputValue, catalog]);
 
   return (
     <div className="min-h-screen bg-[var(--tn-bg-page)] pb-20 md:pb-0">
@@ -287,7 +313,11 @@ function SearchContent() {
         </div>
 
         {/* ── Empty state ── */}
-        {results.length === 0 && (
+        {catalogLoading && (
+          <p className="text-center text-[15px] text-[var(--tn-fg-3)] py-16">Đang tải…</p>
+        )}
+
+        {!catalogLoading && results.length === 0 && (
           <div className="py-24 text-center">
             <svg
               className="w-12 h-12 mx-auto text-[var(--tn-fg-3)] mb-4"
@@ -331,7 +361,7 @@ function SearchContent() {
         )}
 
         {/* ── Popular when empty query ── */}
-        {!query && results.length === PRODUCTS.length && (
+        {!query && !catalogLoading && results.length > 0 && results.length === catalog.length && (
           <div className="mt-16 pt-16 border-t border-[var(--tn-border)]">
             <p className="text-eyebrow text-[var(--tn-fg-2)] mb-3">GỢI Ý PHỔ BIẾN</p>
             <div className="flex flex-wrap gap-3">

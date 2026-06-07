@@ -1,12 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useCartStore } from '@/store/cart';
 import { useWishlistStore } from '@/store/wishlist';
 import { useAuthStore } from '@/store/auth';
-
-// ── Icons ────────────────────────────────────────────────────────────────────
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import { cn } from '@/lib/utils';
+import type { Category } from '@/types';
 
 function SearchIcon() {
   return (
@@ -56,100 +58,125 @@ function HamburgerIcon({ open }: Readonly<{ open: boolean }>) {
   );
 }
 
-// ── Shared icon button style ─────────────────────────────────────────────────
 const iconBtn =
-  'relative p-2 rounded-circle hover:bg-[var(--tn-bg-elevated)] transition-colors duration-fast text-[var(--tn-fg-1)]';
+  'relative p-2 rounded-circle hover:bg-(--tn-bg-elevated) transition-colors duration-fast text-(--tn-fg-1)';
 
-// ── Nav links ────────────────────────────────────────────────────────────────
-const NAV_LINKS = [
-  { href: '/danh-muc/dam-cong-so', label: 'Đầm' },
-  { href: '/danh-muc/ao-cong-so',  label: 'Áo' },
-  { href: '/danh-muc/vest',        label: 'Vest' },
-  { href: '/danh-muc/phu-kien',    label: 'Phụ kiện' },
-  { href: '#',                     label: 'Lookbook' },
-] as const;
-
-// ── Component ────────────────────────────────────────────────────────────────
-
-const Header: React.FC = () => {
-  const cartCount    = useCartStore((s) => s.getTotalItems());
-  const wishlistCount = useWishlistStore((s) => s.getTotalItems());
-  const user         = useAuthStore((s) => s.user);
-  const [menuOpen, setMenuOpen] = useState(false);
+function NavLink({
+  href,
+  label,
+  onNavigate,
+}: Readonly<{ href: string; label: string; onNavigate?: () => void }>) {
+  const pathname = usePathname();
+  const active = pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-40 bg-[var(--tn-bg-surface)]">
-      {/* ── Announcement Bar ─────────────────────────────────── */}
-      <div className="bg-[var(--tn-fg-1)] text-white text-center py-2 px-4
+    <Link
+      href={href}
+      onClick={onNavigate}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'text-[13px] transition-colors duration-fast tracking-[0.02em]',
+        active
+          ? 'text-(--tn-primary) font-medium'
+          : 'text-(--tn-fg-1) hover:text-(--tn-primary)'
+      )}
+    >
+      {label}
+    </Link>
+  );
+}
+
+function Badge({ count, variant }: Readonly<{ count: number; variant: 'cart' | 'wishlist' }>) {
+  if (count <= 0) return null;
+  return (
+    <span
+      className={cn(
+        'absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 text-white text-[10px] font-bold',
+        'rounded-circle flex items-center justify-center px-0.75',
+        variant === 'cart' ? 'bg-(--tn-primary)' : 'bg-(--tn-danger)'
+      )}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
+interface HeaderProps {
+  categories: Category[];
+}
+
+const Header: React.FC<HeaderProps> = ({ categories }) => {
+  const pathname = usePathname();
+  const cartCount = useCartStore((s) =>
+    s.items.reduce((total, item) => total + item.quantity, 0)
+  );
+  const wishlistCount = useWishlistStore((s) => s.items.length);
+  const user = useAuthStore((s) => s.user);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useBodyScrollLock(menuOpen);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
+  const closeMenu = () => setMenuOpen(false);
+
+  return (
+    <header className="sticky top-0 z-40 bg-(--tn-bg-surface)">
+      <div className="bg-(--tn-fg-1) text-white text-center py-2 px-4
                       text-[11px] font-medium tracking-[0.14em] uppercase">
-        Miễn phí vận chuyển toàn quốc cho đơn hàng từ 1.500.000đ · Đổi trả 14 ngày
+        Miễn phí vận chuyển toàn quốc cho đơn từ 1.500.000đ · Đổi trả 14 ngày
       </div>
 
-      {/* ── Main Bar (desktop) ───────────────────────────────── */}
+      {/* Desktop */}
       <div className="hidden md:grid grid-cols-[1fr_auto_1fr] items-center
-                      px-12 py-5 border-b border-[var(--tn-border)]">
-        {/* Left — primary nav */}
+                      px-12 py-5 border-b border-(--tn-border)">
         <nav className="flex items-center gap-7">
-          {NAV_LINKS.slice(0, 4).map(({ href, label }) => (
-            <Link
-              key={label}
-              href={href}
-              className="text-[13px] text-[var(--tn-fg-1)] hover:text-[var(--tn-primary)]
-                         transition-colors duration-fast tracking-[0.02em]"
-            >
-              {label}
-            </Link>
+          {categories.map((c) => (
+            <NavLink key={c.slug} href={`/danh-muc/${c.slug}`} label={c.name} />
           ))}
         </nav>
 
-        {/* Center — Brand wordmark */}
-        <Link href="/" className="px-8">
-          <span className="font-brand text-[28px] tracking-[0.18em] text-[var(--tn-fg-1)]
-                           select-none">
+        <Link href="/" className="px-8" aria-label="Thiên Nga — Trang chủ">
+          <span className="font-brand text-[28px] tracking-[0.18em] text-(--tn-fg-1) select-none">
             THIÊN NGA
           </span>
         </Link>
 
-        {/* Right — secondary nav + action icons */}
         <div className="flex items-center justify-end gap-1">
           <Link
-            href="#"
-            className="text-[13px] text-[var(--tn-fg-1)] hover:text-[var(--tn-primary)]
-                       transition-colors duration-fast tracking-[0.02em] mr-6"
+            href="/danh-muc"
+            className={cn(
+              'text-[13px] transition-colors duration-fast tracking-[0.02em] mr-6',
+              pathname === '/danh-muc'
+                ? 'text-(--tn-primary) font-medium'
+                : 'text-(--tn-fg-1) hover:text-(--tn-primary)'
+            )}
           >
-            Lookbook
+            Tất cả danh mục
           </Link>
 
-          {/* Search */}
           <Link href="/tim-kiem" className={iconBtn} aria-label="Tìm kiếm">
             <SearchIcon />
           </Link>
-
-          {/* Wishlist */}
           <Link href="/yeu-thich" className={iconBtn} aria-label="Danh sách yêu thích">
             <HeartIcon />
-            {wishlistCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px]
-                               bg-[var(--tn-danger)] text-white text-[10px] font-bold
-                               rounded-circle flex items-center justify-center px-[3px]">
-                {wishlistCount > 99 ? '99+' : wishlistCount}
-              </span>
-            )}
+            <Badge count={wishlistCount} variant="wishlist" />
           </Link>
-
-          {/* Cart */}
           <Link href="/gio-hang" className={iconBtn} aria-label="Giỏ hàng">
             <BagIcon />
-            {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px]
-                               bg-[var(--tn-primary)] text-white text-[10px] font-bold
-                               rounded-circle flex items-center justify-center px-[3px]">
-                {cartCount > 99 ? '99+' : cartCount}
-              </span>
-            )}
+            <Badge count={cartCount} variant="cart" />
           </Link>
-
-          {/* Account */}
           <Link
             href={user ? '/tai-khoan' : '/dang-nhap'}
             className={iconBtn}
@@ -160,11 +187,11 @@ const Header: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Mobile Bar ───────────────────────────────────────── */}
-      <div className="md:hidden flex items-center justify-between
-                      px-4 h-12 border-b border-[var(--tn-border)]">
-        {/* Left — hamburger */}
+      {/* Mobile bar */}
+      <div className="md:hidden relative flex items-center justify-between
+                      px-4 h-12 border-b border-(--tn-border)">
         <button
+          type="button"
           onClick={() => setMenuOpen((v) => !v)}
           className={iconBtn}
           aria-label={menuOpen ? 'Đóng menu' : 'Mở menu'}
@@ -173,57 +200,70 @@ const Header: React.FC = () => {
           <HamburgerIcon open={menuOpen} />
         </button>
 
-        {/* Center — wordmark */}
-        <Link href="/" className="absolute left-1/2 -translate-x-1/2">
-          <span className="font-brand text-[22px] tracking-[0.18em] text-[var(--tn-fg-1)]">
+        <Link href="/" className="absolute left-1/2 -translate-x-1/2" aria-label="Trang chủ">
+          <span className="font-brand text-[22px] tracking-[0.18em] text-(--tn-fg-1)">
             THIÊN NGA
           </span>
         </Link>
 
-        {/* Right — search + cart */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           <Link href="/tim-kiem" className={iconBtn} aria-label="Tìm kiếm">
             <SearchIcon />
           </Link>
+          <Link href="/yeu-thich" className={iconBtn} aria-label="Yêu thích">
+            <HeartIcon />
+            <Badge count={wishlistCount} variant="wishlist" />
+          </Link>
           <Link href="/gio-hang" className={iconBtn} aria-label="Giỏ hàng">
             <BagIcon />
-            {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px]
-                               bg-[var(--tn-primary)] text-white text-[10px] font-bold
-                               rounded-circle flex items-center justify-center px-[3px]">
-                {cartCount > 99 ? '99+' : cartCount}
-              </span>
-            )}
+            <Badge count={cartCount} variant="cart" />
           </Link>
         </div>
       </div>
 
-      {/* ── Mobile Menu Drawer ───────────────────────────────── */}
+      {/* Mobile menu + backdrop */}
       {menuOpen && (
-        <nav
-          className="md:hidden bg-[var(--tn-bg-surface)] border-b border-[var(--tn-border)]
-                     px-4 py-6 flex flex-col gap-4"
-        >
-          {NAV_LINKS.map(({ href, label }) => (
-            <Link
-              key={label}
-              href={href}
-              onClick={() => setMenuOpen(false)}
-              className="text-[15px] font-medium text-[var(--tn-fg-1)]
-                         hover:text-[var(--tn-primary)] transition-colors py-1
-                         border-b border-[var(--tn-border)] last:border-0"
-            >
-              {label}
-            </Link>
-          ))}
-          <Link
-            href={user ? '/tai-khoan' : '/dang-nhap'}
-            onClick={() => setMenuOpen(false)}
-            className="text-[15px] font-medium text-[var(--tn-primary)] pt-2"
+        <>
+          <button
+            type="button"
+            aria-label="Đóng menu"
+            className="md:hidden fixed inset-0 top-12 z-30 bg-black/40"
+            onClick={closeMenu}
+          />
+          <nav
+            className="md:hidden relative z-40 bg-(--tn-bg-surface) border-b border-(--tn-border)
+                       px-4 py-6 flex flex-col gap-1 max-h-[70vh] overflow-y-auto tn-fade-in"
           >
-            {user ? `Tài khoản — ${user.name}` : 'Đăng nhập'}
-          </Link>
-        </nav>
+            {categories.map((c) => (
+              <Link
+                key={c.slug}
+                href={`/danh-muc/${c.slug}`}
+                onClick={closeMenu}
+                className="text-[15px] font-medium text-(--tn-fg-1) py-3
+                           hover:text-(--tn-primary) transition-colors
+                           border-b border-(--tn-border)"
+              >
+                {c.name}
+              </Link>
+            ))}
+            <Link
+              href="/danh-muc"
+              onClick={closeMenu}
+              className="text-[15px] font-medium text-(--tn-fg-1) py-3
+                         hover:text-(--tn-primary) transition-colors
+                         border-b border-(--tn-border)"
+            >
+              Tất cả danh mục
+            </Link>
+            <Link
+              href={user ? '/tai-khoan' : '/dang-nhap'}
+              onClick={closeMenu}
+              className="text-[15px] font-medium text-(--tn-primary) py-3"
+            >
+              {user ? `Tài khoản — ${user.name}` : 'Đăng nhập'}
+            </Link>
+          </nav>
+        </>
       )}
     </header>
   );

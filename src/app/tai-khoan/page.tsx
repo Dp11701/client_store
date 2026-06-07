@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { useAuthStore } from '@/store/auth';
 import { useCartStore } from '@/store/cart';
 import { useWishlistStore } from '@/store/wishlist';
-import { VOUCHERS } from '@/data/mock';
+import { fetchVouchers } from '@/lib/api';
+import type { Voucher } from '@/types';
 import { formatVND, cn } from '@/lib/utils';
 
 // ── Tier config ────────────────────────────────────────────────────────────────
@@ -154,6 +155,12 @@ export default function AccountPage() {
   const cart     = useCartStore();
   const wishlist = useWishlistStore();
   const [tab, setTab] = useState<Tab>('overview');
+  const [vouchers, setVouchers] = useState<Voucher[]>([]);
+
+  useEffect(() => {
+    if (tab !== 'vouchers') return;
+    fetchVouchers().then(setVouchers);
+  }, [tab]);
 
   if (!auth.isAuthenticated || !auth.user) return <LoginForm />;
 
@@ -415,10 +422,10 @@ export default function AccountPage() {
         {tab === 'vouchers' && (
           <div>
             <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-6">
-              Voucher của bạn ({VOUCHERS.filter((v) => v.isActive).length})
+              Voucher của bạn ({vouchers.filter((v) => v.isActive).length})
             </h2>
             <div className="space-y-4">
-              {VOUCHERS.filter((v) => v.isActive).map((v) => {
+              {vouchers.filter((v) => v.isActive).map((v) => {
                 const used  = v.maxUses ? Math.round((v.usedCount / v.maxUses) * 100) : 0;
                 const expiry = new Date(v.expiresAt);
                 const expired = expiry < new Date();

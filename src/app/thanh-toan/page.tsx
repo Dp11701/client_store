@@ -1,17 +1,20 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { useCartStore } from '@/store/cart';
+import { useCartHydrated } from '@/hooks/useCartHydrated';
 import { formatVND, cn } from '@/lib/utils';
+import { createOrder, getOrderStatus, type CreateOrderPayload } from '@/lib/api';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const FREE_SHIP_THRESHOLD = 1_500_000;
 const SHIP_FEE            = 30_000;
+const COD_SURCHARGE       = 30_000;
 const VAT_RATE            = 0.1;
 
 const SHIPPING_OPTIONS = [
@@ -22,13 +25,21 @@ const SHIPPING_OPTIONS = [
 type ShippingId = (typeof SHIPPING_OPTIONS)[number]['id'];
 
 const PAYMENT_OPTIONS = [
-  { id: 'card',     label: 'Thẻ tín dụng / ghi nợ' },
-  { id: 'momo',     label: 'Ví MoMo' },
-  { id: 'zalopay',  label: 'ZaloPay' },
-  { id: 'transfer', label: 'Chuyển khoản ngân hàng' },
-  { id: 'cod',      label: 'Thanh toán khi nhận hàng (COD)' },
+  { id: 'vietqr', label: 'Chuyển khoản VietQR', sub: 'QR code · Tất cả ngân hàng · Xác nhận tự động' },
+  { id: 'cod',    label: 'Thanh toán khi nhận hàng (COD)', sub: 'Trả tiền mặt khi nhận hàng' },
 ] as const;
 type PaymentId = (typeof PAYMENT_OPTIONS)[number]['id'];
+
+// ── VN administrative divisions (public API) ─────────────────────────────────
+type VNProvince = { code: number; name: string };
+type VNDistrict = { code: number; name: string };
+type VNWard = { code: number; name: string };
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as T;
+}
 
 // ── Step indicator ─────────────────────────────────────────────────────────────
 function StepIndicator({ current }: Readonly<{ current: 1 | 2 | 3 }>) {
@@ -83,12 +94,18 @@ function StepIndicator({ current }: Readonly<{ current: 1 | 2 | 3 }>) {
 export default function CheckoutPage() {
   const router  = useRouter();
   const cart    = useCartStore();
+  const cartHydrated = useCartHydrated();
   const items   = cart.items;
 
   const [shippingMethod, setShippingMethod] = useState<ShippingId>('express');
-  const [paymentMethod,  setPaymentMethod]  = useState<PaymentId>('card');
-  const [placing, setPlacing]               = useState(false);
-  const [done,    setDone]                  = useState(false);
+  const [paymentMethod,  setPaymentMethod]  = useState<PaymentId>('vietqr');
+  const [placing,    setPlacing]    = useState(false);
+  const [done,       setDone]       = useState(false);
+  const [orderError,     setOrderError]     = useState<string | null>(null);
+  const [voucherInput,   setVoucherInput]   = useState('');
+  const [voucherApplying,setVoucherApplying]= useState(false);
+  const [voucherError,   setVoucherError]   = useState<string | null>(null);
+  const submitLockRef = useRef(false);
 
   // Form state
   const [form, setForm] = useState({
@@ -100,12 +117,165 @@ export default function CheckoutPage() {
   const selectedShipping = SHIPPING_OPTIONS.find((o) => o.id === shippingMethod)!;
 
   // Derived totals
-  const subtotal     = cart.getTotalPrice();
-  const isFreeShip   = subtotal >= FREE_SHIP_THRESHOLD;
-  const isPickup     = shippingMethod === 'pickup';
-  const shippingCost = isPickup || isFreeShip ? 0 : (selectedShipping.price || SHIP_FEE);
-  const taxAmount    = Math.round(subtotal * VAT_RATE);
-  const total        = subtotal + shippingCost + taxAmount;
+  const orderSummary  = cart.getOrderSummary();
+  const subtotal      = orderSummary.subtotal;
+  const isFreeShip    = orderSummary.freeShipping;
+  const isPickup      = shippingMethod === 'pickup';
+  const baseShipping  = isPickup || isFreeShip ? 0 : (selectedShipping.price || SHIP_FEE);
+  const shippingCost  = paymentMethod === 'vietqr' ? 0 : baseShipping;
+  const codFee        = paymentMethod === 'cod' ? COD_SURCHARGE : 0;
+  const taxAmount     = Math.round((subtotal - orderSummary.voucherDiscount) * VAT_RATE);
+  const total         = Math.max(
+    0,
+    subtotal - orderSummary.voucherDiscount + shippingCost + codFee + taxAmount
+  );
+
+  // Address (VN provinces API)
+  const [provinceCode, setProvinceCode] = useState<number | ''>('');
+  const [districtCode, setDistrictCode] = useState<number | ''>('');
+  const [wardCode, setWardCode] = useState<number | ''>('');
+  const [provinces, setProvinces] = useState<VNProvince[]>([]);
+  const [districts, setDistricts] = useState<VNDistrict[]>([]);
+  const [wards, setWards] = useState<VNWard[]>([]);
+  const [addrLoading, setAddrLoading] = useState({
+    provinces: false,
+    districts: false,
+    wards: false,
+  });
+  const [addrError, setAddrError] = useState<string>('');
+
+  const provinceName = useMemo(
+    () => (provinceCode ? provinces.find((p) => p.code === provinceCode)?.name ?? '' : ''),
+    [provinceCode, provinces]
+  );
+  const districtName = useMemo(
+    () => (districtCode ? districts.find((d) => d.code === districtCode)?.name ?? '' : ''),
+    [districtCode, districts]
+  );
+  const wardName = useMemo(
+    () => (wardCode ? wards.find((w) => w.code === wardCode)?.name ?? '' : ''),
+    [wardCode, wards]
+  );
+
+  // Reset address when pickup is chosen
+  useEffect(() => {
+    if (!isPickup) return;
+    setProvinceCode('');
+    setDistrictCode('');
+    setWardCode('');
+    setDistricts([]);
+    setWards([]);
+    setForm((prev) => ({ ...prev, province: '', district: '', ward: '', address: '' }));
+  }, [isPickup]);
+
+  // Load provinces once
+  useEffect(() => {
+    let cancelled = false;
+    setAddrLoading((s) => ({ ...s, provinces: true }));
+    setAddrError('');
+    fetchJson<VNProvince[]>('https://provinces.open-api.vn/api/p/')
+      .then((list) => {
+        if (cancelled) return;
+        setProvinces(list.sort((a, b) => a.name.localeCompare(b.name, 'vi')));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setAddrError('Không tải được danh sách Tỉnh/Thành. Vui lòng thử lại.');
+      })
+      .finally(() => {
+        if (cancelled) return;
+        setAddrLoading((s) => ({ ...s, provinces: false }));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load districts when province changes
+  useEffect(() => {
+    let cancelled = false;
+    if (!provinceCode) {
+      setDistrictCode('');
+      setWardCode('');
+      setDistricts([]);
+      setWards([]);
+      setForm((prev) => ({ ...prev, province: '', district: '', ward: '' }));
+      return;
+    }
+
+    setDistrictCode('');
+    setWardCode('');
+    setWards([]);
+    setForm((prev) => ({ ...prev, province: provinceName, district: '', ward: '' }));
+
+    setAddrLoading((s) => ({ ...s, districts: true }));
+    setAddrError('');
+    fetchJson<{ districts: VNDistrict[] }>(
+      `https://provinces.open-api.vn/api/p/${provinceCode}?depth=2`
+    )
+      .then((data) => {
+        if (cancelled) return;
+        setDistricts((data?.districts ?? []).sort((a, b) => a.name.localeCompare(b.name, 'vi')));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setAddrError('Không tải được danh sách Quận/Huyện. Vui lòng thử lại.');
+      })
+      .finally(() => {
+        if (cancelled) return;
+        setAddrLoading((s) => ({ ...s, districts: false }));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [provinceCode, provinceName]);
+
+  // Load wards when district changes
+  useEffect(() => {
+    let cancelled = false;
+    if (!districtCode) {
+      setWardCode('');
+      setWards([]);
+      setForm((prev) => ({ ...prev, district: '', ward: '' }));
+      return;
+    }
+
+    setWardCode('');
+    setForm((prev) => ({ ...prev, district: districtName, ward: '' }));
+
+    setAddrLoading((s) => ({ ...s, wards: true }));
+    setAddrError('');
+    fetchJson<{ wards: VNWard[] }>(`https://provinces.open-api.vn/api/d/${districtCode}?depth=2`)
+      .then((data) => {
+        if (cancelled) return;
+        setWards((data?.wards ?? []).sort((a, b) => a.name.localeCompare(b.name, 'vi')));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setAddrError('Không tải được danh sách Phường/Xã. Vui lòng thử lại.');
+      })
+      .finally(() => {
+        if (cancelled) return;
+        setAddrLoading((s) => ({ ...s, wards: false }));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [districtCode, districtName]);
+
+  // Set ward name when chosen
+  useEffect(() => {
+    if (!wardCode) return;
+    setForm((prev) => ({ ...prev, ward: wardName }));
+  }, [wardCode, wardName]);
+
+  if (!cartHydrated) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 py-20">
+        <p className="text-[15px] text-[var(--tn-fg-3)]">Đang tải giỏ hàng…</p>
+      </div>
+    );
+  }
 
   // Empty cart guard
   if (!done && items.length === 0) {
@@ -152,15 +322,140 @@ export default function CheckoutPage() {
     );
   }
 
-  function handlePlaceOrder(e: React.SyntheticEvent<HTMLFormElement>) {
+  async function handlePlaceOrder(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
+
     setPlacing(true);
-    // Simulate API call
-    setTimeout(() => {
+    setOrderError(null);
+
+    const cartKey = JSON.stringify({
+      items: items.map((i) => ({
+        id: i.product.id,
+        qty: i.quantity,
+        color: i.color,
+        size: i.size,
+        price: i.product.price,
+      })),
+      shippingMethod,
+      shippingCost,
+      subtotal,
+      voucher: cart.appliedVoucher ?? null,
+      voucherDiscount: orderSummary.voucherDiscount,
+      taxAmount,
+      total,
+      paymentMethod,
+    });
+
+    // Reuse an existing pending order for this exact cart to avoid duplicates
+    if (paymentMethod === 'vietqr') {
+      try {
+        const raw = sessionStorage.getItem('tn_pending_order_v1');
+        const cached: { cartKey: string; orderCode: number; createdAt: number } | null = raw
+          ? (JSON.parse(raw) as any)
+          : null;
+        const isFresh =
+          cached &&
+          typeof cached.orderCode === 'number' &&
+          typeof cached.createdAt === 'number' &&
+          Date.now() - cached.createdAt < 30 * 60 * 1000;
+
+        if (isFresh && cached!.cartKey === cartKey) {
+          const status = await getOrderStatus(cached!.orderCode);
+          if (status?.paymentStatus === 'paid') {
+            cart.clearCart();
+            setPlacing(false);
+            router.push(`/thanh-toan/thanh-cong?code=${cached!.orderCode}`);
+            return;
+          }
+          if (status) {
+            setPlacing(false);
+            router.push(`/thanh-toan/cho-thanh-toan?code=${cached!.orderCode}`);
+            return;
+          }
+          // If status not found, fall through to create a new order.
+        }
+      } catch {
+        // ignore cache errors
+      }
+    }
+
+    const payload: CreateOrderPayload = {
+      customer: { name: form.name, phone: form.phone, email: form.email },
+      shippingAddress: {
+        province: form.province, district: form.district,
+        ward: form.ward,         address: form.address,
+      },
+      items: items.map((item) => ({
+        productId: item.product.id,
+        title:     item.product.title,
+        price:     item.product.price,
+        quantity:  item.quantity,
+        color:     item.color,
+        size:      item.size,
+        image:     item.product.image,
+      })),
+      shippingMethod,
+      shippingCost: shippingCost + codFee,
+      paymentMethod,
+      subtotal,
+      taxAmount,
+      total,
+      note: form.note,
+    };
+
+    const result = await createOrder(payload);
+
+    if (!result) {
+      setOrderError('Không thể tạo đơn hàng. Vui lòng thử lại.');
+      setPlacing(false);
+      submitLockRef.current = false;
+      return;
+    }
+
+    if (paymentMethod === 'vietqr') {
+      try {
+        sessionStorage.setItem(
+          'tn_pending_order_v1',
+          JSON.stringify({ cartKey, orderCode: result.orderCode, createdAt: Date.now() })
+        );
+      } catch {
+        // ignore
+      }
+    } else {
+      try {
+        sessionStorage.removeItem('tn_pending_order_v1');
+      } catch {
+        // ignore
+      }
+    }
+
+    if (paymentMethod === 'cod') {
       cart.clearCart();
       setPlacing(false);
       setDone(true);
-    }, 1_200);
+    } else {
+      router.push(`/thanh-toan/cho-thanh-toan?code=${result.orderCode}`);
+    }
+  }
+
+  async function handleApplyVoucher() {
+    const code = voucherInput.trim();
+    if (!code) return;
+    setVoucherApplying(true);
+    setVoucherError(null);
+    const result = await cart.applyVoucher(code);
+    setVoucherApplying(false);
+    if (result.ok) {
+      setVoucherInput('');
+    } else {
+      setVoucherError(
+        result.error === 'min_purchase'
+          ? 'Đơn hàng chưa đạt giá trị tối thiểu để dùng mã này.'
+          : 'Mã giảm giá không hợp lệ hoặc đã hết hạn.',
+      );
+    }
   }
 
   function handleInput(field: keyof typeof form) {
@@ -226,45 +521,113 @@ export default function CheckoutPage() {
               <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-5">
                 Địa chỉ giao hàng
               </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-                {[
-                  { key: 'province', placeholder: 'Chọn Tỉnh / Thành phố' },
-                  { key: 'district', placeholder: 'Chọn Quận / Huyện' },
-                  { key: 'ward',     placeholder: 'Chọn Phường / Xã' },
-                ].map(({ key, placeholder }) => (
-                  <div key={key}>
-                    <label className="block text-[13px] font-medium text-[var(--tn-fg-1)] mb-2 font-body">
-                      {placeholder.replace('Chọn ', '')}
-                    </label>
-                    <select
-                      value={form[key as keyof typeof form]}
-                      onChange={handleInput(key as keyof typeof form)}
-                      required={key === 'province'}
-                      className="w-full font-body text-[14px] text-[var(--tn-fg-1)]
-                                 px-[14px] py-[13px] bg-[var(--tn-bg-surface)]
-                                 border border-[var(--tn-border-strong)] rounded-button
-                                 outline-none focus:border-[var(--tn-fg-1)] transition-colors
-                                 cursor-pointer"
-                    >
-                      <option value="">{placeholder}</option>
-                      {key === 'province' && (
-                        <>
-                          <option>Hà Nội</option>
-                          <option>TP. Hồ Chí Minh</option>
-                          <option>Đà Nẵng</option>
-                          <option>Hải Phòng</option>
-                        </>
-                      )}
-                    </select>
+              {isPickup ? (
+                <div className="text-[14px] text-[var(--tn-fg-3)]">
+                  Bạn chọn <strong className="text-[var(--tn-fg-1)]">Nhận tại showroom</strong> — không cần nhập địa chỉ giao hàng.
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                    <div>
+                      <label className="block text-[13px] font-medium text-[var(--tn-fg-1)] mb-2 font-body">
+                        Tỉnh / Thành phố
+                      </label>
+                      <select
+                        value={provinceCode}
+                        onChange={(e) =>
+                          setProvinceCode(e.target.value ? Number(e.target.value) : '')
+                        }
+                        required
+                        disabled={addrLoading.provinces}
+                        className="w-full font-body text-[14px] text-[var(--tn-fg-1)]
+                                   px-[14px] py-[13px] bg-[var(--tn-bg-surface)]
+                                   border border-[var(--tn-border-strong)] rounded-button
+                                   outline-none focus:border-[var(--tn-fg-1)] transition-colors
+                                   cursor-pointer disabled:opacity-60"
+                      >
+                        <option value="">
+                          {addrLoading.provinces ? 'Đang tải…' : 'Chọn Tỉnh / Thành phố'}
+                        </option>
+                        {provinces.map((p) => (
+                          <option key={p.code} value={p.code}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[13px] font-medium text-[var(--tn-fg-1)] mb-2 font-body">
+                        Quận / Huyện
+                      </label>
+                      <select
+                        value={districtCode}
+                        onChange={(e) =>
+                          setDistrictCode(e.target.value ? Number(e.target.value) : '')
+                        }
+                        required
+                        disabled={!provinceCode || addrLoading.districts}
+                        className="w-full font-body text-[14px] text-[var(--tn-fg-1)]
+                                   px-[14px] py-[13px] bg-[var(--tn-bg-surface)]
+                                   border border-[var(--tn-border-strong)] rounded-button
+                                   outline-none focus:border-[var(--tn-fg-1)] transition-colors
+                                   cursor-pointer disabled:opacity-60"
+                      >
+                        <option value="">
+                          {!provinceCode
+                            ? 'Chọn Tỉnh/Thành trước'
+                            : addrLoading.districts
+                              ? 'Đang tải…'
+                              : 'Chọn Quận / Huyện'}
+                        </option>
+                        {districts.map((d) => (
+                          <option key={d.code} value={d.code}>
+                            {d.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[13px] font-medium text-[var(--tn-fg-1)] mb-2 font-body">
+                        Phường / Xã
+                      </label>
+                      <select
+                        value={wardCode}
+                        onChange={(e) => setWardCode(e.target.value ? Number(e.target.value) : '')}
+                        required
+                        disabled={!districtCode || addrLoading.wards}
+                        className="w-full font-body text-[14px] text-[var(--tn-fg-1)]
+                                   px-[14px] py-[13px] bg-[var(--tn-bg-surface)]
+                                   border border-[var(--tn-border-strong)] rounded-button
+                                   outline-none focus:border-[var(--tn-fg-1)] transition-colors
+                                   cursor-pointer disabled:opacity-60"
+                      >
+                        <option value="">
+                          {!districtCode
+                            ? 'Chọn Quận/Huyện trước'
+                            : addrLoading.wards
+                              ? 'Đang tải…'
+                              : 'Chọn Phường / Xã'}
+                        </option>
+                        {wards.map((w) => (
+                          <option key={w.code} value={w.code}>
+                            {w.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                ))}
-              </div>
+                  {addrError ? (
+                    <p className="text-[12px] text-red-700 mb-4">{addrError}</p>
+                  ) : null}
+                </>
+              )}
               <Input
                 label="Địa chỉ cụ thể"
                 value={form.address}
                 onChange={handleInput('address')}
                 placeholder="Số nhà, tên đường, toà nhà…"
-                required
+                required={!isPickup}
+                disabled={isPickup}
                 autoComplete="street-address"
               />
               <div className="mt-4">
@@ -335,12 +698,12 @@ export default function CheckoutPage() {
               <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-5">
                 Phương thức thanh toán
               </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-3">
                 {PAYMENT_OPTIONS.map((opt) => (
                   <label
                     key={opt.id}
                     className={cn(
-                      'flex items-center gap-3 p-3.5 border cursor-pointer transition-colors rounded-button',
+                      'flex items-center gap-3 p-4 border cursor-pointer transition-colors',
                       paymentMethod === opt.id
                         ? 'border-[var(--tn-fg-1)] bg-[var(--tn-accent-soft)]'
                         : 'border-[var(--tn-border)] hover:border-[var(--tn-border-strong)]'
@@ -352,9 +715,12 @@ export default function CheckoutPage() {
                       value={opt.id}
                       checked={paymentMethod === opt.id}
                       onChange={() => setPaymentMethod(opt.id)}
-                      className="accent-[var(--tn-fg-1)]"
+                      className="accent-[var(--tn-fg-1)] mt-0.5 flex-shrink-0"
                     />
-                    <span className="text-[13px] font-body text-[var(--tn-fg-1)]">{opt.label}</span>
+                    <div>
+                      <p className="text-[14px] font-medium font-body text-[var(--tn-fg-1)]">{opt.label}</p>
+                      <p className="text-[12px] font-body text-[var(--tn-fg-3)]">{opt.sub}</p>
+                    </div>
                   </label>
                 ))}
               </div>
@@ -404,12 +770,69 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
+              {/* Voucher */}
+              <div className="mb-6 pb-6 border-b border-[var(--tn-border)]">
+                {cart.appliedVoucher ? (
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-[12px] font-body font-semibold text-[var(--tn-success)]">
+                        {cart.appliedVoucher}
+                      </p>
+                      <p className="text-[11px] font-body text-[var(--tn-fg-3)]">Mã giảm giá đã áp dụng</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => cart.clearVoucher()}
+                      className="text-[11px] font-body text-[var(--tn-fg-3)] hover:text-red-500 underline transition-colors"
+                    >
+                      Xoá
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={voucherInput}
+                        onChange={(e) => { setVoucherInput(e.target.value.toUpperCase()); setVoucherError(null); }}
+                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleApplyVoucher())}
+                        placeholder="Mã giảm giá"
+                        className="flex-1 font-body text-[13px] text-[var(--tn-fg-1)]
+                                   px-3 py-2 bg-[var(--tn-bg-surface)]
+                                   border border-[var(--tn-border-strong)]
+                                   outline-none focus:border-[var(--tn-fg-1)] transition-colors"
+                      />
+                      <button
+                        type="button"
+                        disabled={!voucherInput.trim() || voucherApplying}
+                        onClick={handleApplyVoucher}
+                        className="px-4 py-2 text-[12px] font-body font-medium
+                                   border border-[var(--tn-border-strong)] text-[var(--tn-fg-1)]
+                                   hover:bg-[var(--tn-accent-soft)] transition-colors
+                                   disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {voucherApplying ? '…' : 'Áp dụng'}
+                      </button>
+                    </div>
+                    {voucherError && (
+                      <p className="text-[11px] text-red-500 mt-1.5 font-body">{voucherError}</p>
+                    )}
+                  </>
+                )}
+              </div>
+
               {/* Price breakdown */}
               <div className="space-y-3 mb-6 pb-6 border-b border-[var(--tn-border)]">
                 <div className="flex justify-between text-[13px] font-body">
                   <span className="text-[var(--tn-fg-2)]">Tạm tính</span>
                   <span className="text-[var(--tn-fg-1)]">{formatVND(subtotal)}</span>
                 </div>
+                {orderSummary.voucherDiscount > 0 && (
+                  <div className="flex justify-between text-[13px] font-body">
+                    <span className="text-[var(--tn-success)]">Giảm giá</span>
+                    <span className="text-[var(--tn-success)]">−{formatVND(orderSummary.voucherDiscount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-[13px] font-body">
                   <span className="text-[var(--tn-fg-2)]">Vận chuyển</span>
                   {shippingCost === 0
@@ -417,6 +840,12 @@ export default function CheckoutPage() {
                     : <span className="text-[var(--tn-fg-1)]">{formatVND(shippingCost)}</span>
                   }
                 </div>
+                {codFee > 0 && (
+                  <div className="flex justify-between text-[13px] font-body">
+                    <span className="text-[var(--tn-fg-2)]">Phí thu hộ COD</span>
+                    <span className="text-[var(--tn-fg-1)]">{formatVND(codFee)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-[13px] font-body">
                   <span className="text-[var(--tn-fg-2)]">Thuế VAT (10%)</span>
                   <span className="text-[var(--tn-fg-1)]">{formatVND(taxAmount)}</span>
@@ -434,6 +863,9 @@ export default function CheckoutPage() {
               </div>
 
               {/* CTA */}
+              {orderError && (
+                <p className="text-[12px] text-red-500 font-body mb-3 text-center">{orderError}</p>
+              )}
               <Button
                 type="submit"
                 variant="primary"
@@ -442,7 +874,7 @@ export default function CheckoutPage() {
                 disabled={placing}
                 className={placing ? 'opacity-70 cursor-wait' : ''}
               >
-                {placing ? 'Đang xử lý…' : 'Đặt hàng ngay'}
+                {placing ? 'Đang xử lý…' : paymentMethod === 'vietqr' ? 'Tiếp tục thanh toán' : 'Đặt hàng ngay'}
               </Button>
 
               <p className="text-[11px] text-[var(--tn-fg-3)] mt-4 text-center leading-relaxed font-body">

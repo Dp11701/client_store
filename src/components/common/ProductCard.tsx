@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Product } from '@/types';
@@ -9,6 +9,8 @@ import { StarRating } from '@/components/ui/Badge';
 import { formatVND } from '@/lib/utils';
 import { useWishlistStore } from '@/store/wishlist';
 import { useCartStore } from '@/store/cart';
+import { prepareAddToCart } from '@/lib/cart-actions';
+import { getDefaultSize, isSizeAvailable } from '@/lib/cart-variants';
 import { cn } from '@/lib/utils';
 
 interface ProductCardProps {
@@ -28,7 +30,7 @@ function ProductCardList({ product }: Readonly<{ product: Product }>) {
   return (
     <div className="flex gap-4 py-4 border-b border-[var(--tn-border)] items-start">
       <Link
-        href={`/san-pham/${product.id}`}
+        href={`/san-pham/${product.slug}`}
         className="relative w-24 h-32 flex-shrink-0 bg-[var(--tn-accent-soft)] overflow-hidden"
       >
         <Image
@@ -48,7 +50,7 @@ function ProductCardList({ product }: Readonly<{ product: Product }>) {
       <div className="flex-1 min-w-0">
         <p className="text-eyebrow text-[var(--tn-fg-2)] mb-1">{product.collection}</p>
         <Link
-          href={`/san-pham/${product.id}`}
+          href={`/san-pham/${product.slug}`}
           className="font-display italic text-[18px] text-[var(--tn-fg-1)]
                      hover:text-[var(--tn-primary)] transition-colors leading-snug block mb-2"
         >
@@ -79,14 +81,19 @@ const ProductCard: React.FC<ProductCardProps> = ({
 }) => {
   const [isQuickOpen, setIsQuickOpen] = useState(false);
   const [addedMsg, setAddedMsg] = useState(false);
-  const [selectedColor, setSelectedColor] = useState(product.colors[0]?.name ?? '');
-  const [selectedSize,  setSelectedSize]  = useState(
-    product.sizes.find((s) => s.available)?.size ?? ''
-  );
+  const [selectedColor, setSelectedColor] = useState(product.colors?.[0]?.name ?? '');
+  const [selectedSize, setSelectedSize] = useState(() => getDefaultSize(product));
 
-  const wishlist    = useWishlistStore();
-  const cart        = useCartStore();
+  const wishlist = useWishlistStore();
+  const cart = useCartStore();
   const isWishlisted = wishlist.hasItem(product.id);
+
+  useEffect(() => {
+    setSelectedColor(product.colors?.[0]?.name ?? '');
+    setSelectedSize(getDefaultSize(product));
+    setIsQuickOpen(false);
+    setAddedMsg(false);
+  }, [product.id]);
 
   const discountPct = product.originalPrice
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -96,12 +103,34 @@ const ProductCard: React.FC<ProductCardProps> = ({
   function handleAddToCart(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (!selectedSize) { setIsQuickOpen(true); return; }
-    cart.addItem(product, selectedColor, selectedSize, 1);
+
+    const prepared = prepareAddToCart(product, selectedColor, selectedSize);
+    if (!prepared.ok) {
+      if (prepared.error === 'missing_size' || prepared.error === 'size_unavailable') {
+        setIsQuickOpen(true);
+      }
+      return;
+    }
+
+    setSelectedColor(prepared.color);
+    setSelectedSize(prepared.size);
+
+    const result = cart.addItem(
+      product,
+      prepared.color,
+      prepared.size,
+      1
+    );
+    if (!result.ok) {
+      if (result.error === 'missing_size') setIsQuickOpen(true);
+      return;
+    }
     setIsQuickOpen(false);
     setAddedMsg(true);
     setTimeout(() => setAddedMsg(false), 1_800);
   }
+
+  const canAdd = prepareAddToCart(product, selectedColor, selectedSize).ok;
 
   // ── Wishlist toggle ──
   function handleWishlist(e: React.MouseEvent) {
@@ -117,7 +146,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
     <article className="group flex flex-col gap-3">
       {/* ── Image wrapper ── */}
       <div className="relative aspect-[3/4] bg-[var(--tn-accent-soft)] overflow-hidden">
-        <Link href={`/san-pham/${product.id}`} className="block absolute inset-0">
+        <Link href={`/san-pham/${product.slug}`} className="block absolute inset-0">
           <Image
             src={product.image}
             alt={product.title}
@@ -142,6 +171,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Wishlist button */}
         <button
+          type="button"
           onClick={handleWishlist}
           aria-label={isWishlisted ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}
           className="absolute top-3 right-3 w-9 h-9 rounded-circle
@@ -165,13 +195,16 @@ const ProductCard: React.FC<ProductCardProps> = ({
         {/* Quick-add bar — CSS slide-up on group-hover, no JS hover state */}
         {!isQuickOpen && !addedMsg && (
           <button
+            type="button"
             onClick={handleAddToCart}
             className="absolute bottom-0 left-0 right-0
                        bg-[var(--tn-fg-1)] text-white
                        py-3 text-[11px] font-medium uppercase tracking-[0.18em]
-                       translate-y-full group-hover:translate-y-0
-                       focus-within:translate-y-0
-                       transition-transform duration-[250ms]"
+                       translate-y-0 md:translate-y-full md:group-hover:translate-y-0
+                       focus-visible:translate-y-0
+                       transition-transform duration-[250ms]
+                       disabled:opacity-50"
+            disabled={!canAdd && (product.sizes?.length ?? 0) > 0}
             aria-label={`Thêm ${product.title} vào giỏ`}
           >
             Thêm vào giỏ
@@ -223,23 +256,24 @@ const ProductCard: React.FC<ProductCardProps> = ({
               )}
 
               {/* Sizes */}
-              {product.sizes.length > 0 && (
+              {(product.sizes?.length ?? 0) > 0 && (
                 <div>
                   <p className="text-[11px] font-medium text-[var(--tn-fg-2)] mb-2 uppercase tracking-[0.1em]">Size</p>
                   <div className="grid grid-cols-5 gap-1">
                     {product.sizes.map((s) => (
                       <button
                         key={s.size}
-                        disabled={!s.available}
-                        onClick={() => s.available && setSelectedSize(s.size)}
+                        type="button"
+                        disabled={!isSizeAvailable(s)}
+                        onClick={() => isSizeAvailable(s) && setSelectedSize(s.size)}
                         className={cn(
                           'py-1.5 text-[12px] border rounded-button transition-all duration-fast',
                           selectedSize === s.size
                             ? 'bg-[var(--tn-fg-1)] text-white border-[var(--tn-fg-1)]'
                             : 'border-[var(--tn-border-strong)] text-[var(--tn-fg-1)] hover:border-[var(--tn-fg-1)]',
-                          !s.available && 'opacity-40 cursor-not-allowed line-through'
+                          !isSizeAvailable(s) && 'opacity-40 cursor-not-allowed line-through'
                         )}
-                        aria-label={`Size ${s.size}${!s.available ? ' — hết hàng' : ''}`}
+                        aria-label={`Size ${s.size}${!isSizeAvailable(s) ? ' — hết hàng' : ''}`}
                         aria-pressed={selectedSize === s.size}
                       >
                         {s.size}
@@ -283,7 +317,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Title — Cormorant italic 18px weight 500 */}
         <Link
-          href={`/san-pham/${product.id}`}
+          href={`/san-pham/${product.slug}`}
           className="font-display italic text-[18px] font-medium text-[var(--tn-fg-1)]
                      hover:text-[var(--tn-primary)] transition-colors leading-snug
                      line-clamp-2"

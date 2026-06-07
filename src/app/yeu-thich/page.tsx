@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button';
 import ProductCard from '@/components/common/ProductCard';
 import { useWishlistStore } from '@/store/wishlist';
 import { useCartStore } from '@/store/cart';
+import { prepareAddToCart } from '@/lib/cart-actions';
 import { cn } from '@/lib/utils';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -77,9 +78,13 @@ export default function WishlistPage() {
   function handleAddAll() {
     displayItems.forEach((item) => {
       if (!item.product.inStock) return;
-      const firstColor = item.product.colors[0]?.name ?? '';
-      const firstSize  = item.product.sizes.find((s) => s.available)?.size ?? '';
-      if (firstSize) cart.addItem(item.product, firstColor, firstSize, 1);
+      const prepared = prepareAddToCart(
+        item.product,
+        item.product.colors?.[0]?.name ?? '',
+        ''
+      );
+      if (!prepared.ok) return;
+      cart.addItem(item.product, prepared.color, prepared.size, 1);
     });
     setAddedAll(true);
     setTimeout(() => setAddedAll(false), 2_500);

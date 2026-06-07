@@ -1,117 +1,133 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" important;
 
 @layer base {
   :root {
     /* === Font families (set by next/font via CSS variables on <html>) === */
-    --tn-font-display: var(--font-display, 'Cormorant Garamond'), 'Times New Roman', serif;
-    --tn-font-brand:   var(--font-brand,   'Italiana'), 'Cormorant Garamond', serif;
-    --tn-font-body:    var(--font-body,    'Inter'), ui-sans-serif, system-ui, sans-serif;
+    --tn-font-display:
+      var(--font-display, "Cormorant Garamond"), "Times New Roman", serif;
+    --tn-font-brand: var(--font-brand, "Italiana"), "Cormorant Garamond", serif;
+    --tn-font-body:
+      var(--font-body, "Inter"), ui-sans-serif, system-ui, sans-serif;
 
     /* === Brand Colors — Champagne (default palette) === */
-    --tn-primary:        #8B6B43;
-    --tn-primary-hover:  #6F532F;
-    --tn-primary-press:  #5A4327;
-    --tn-accent:         #C9A87E;
-    --tn-accent-soft:    #E7D7BD;
+    --tn-primary: #8b6b43;
+    --tn-primary-hover: #6f532f;
+    --tn-primary-press: #5a4327;
+    --tn-accent: #c9a87e;
+    --tn-accent-soft: #e7d7bd;
 
     /* === Surfaces === */
-    --tn-bg-page:        #F5EFE8;
-    --tn-bg-surface:     #FFFFFF;
-    --tn-bg-elevated:    #FAF5EE;
+    --tn-bg-page: #f5efe8;
+    --tn-bg-surface: #ffffff;
+    --tn-bg-elevated: #faf5ee;
 
     /* === Foreground === */
-    --tn-fg-1:           #2A2520;
-    --tn-fg-2:           #5C544C;
-    --tn-fg-3:           #8E867C;
+    --tn-fg-1: #2a2520;
+    --tn-fg-2: #5c544c;
+    --tn-fg-3: #8e867c;
 
     /* === Border === */
-    --tn-border:         #E5DDD0;
-    --tn-border-strong:  #D4C9B5;
+    --tn-border: #e5ddd0;
+    --tn-border-strong: #d4c9b5;
 
     /* === Semantic === */
-    --tn-danger:         #9C2B2B;
-    --tn-success:        #4F6B3A;
+    --tn-danger: #9c2b2b;
+    --tn-success: #4f6b3a;
 
     /* === Density — default === */
-    --tn-density-pad:      24px;
-    --tn-density-gap:      20px;
+    --tn-density-pad: 24px;
+    --tn-density-gap: 20px;
     --tn-density-card-pad: 16px;
   }
 
   /* ── Alternate palette: Noir ── */
-  [data-palette='noir'] {
-    --tn-primary:       #1C1A18;
-    --tn-primary-hover: #2A2724;
-    --tn-primary-press: #1C1714;
-    --tn-accent:        #9D8264;
-    --tn-accent-soft:   #DCD1C0;
-    --tn-bg-page:       #F8F6F2;
-    --tn-bg-surface:    #FFFFFF;
-    --tn-bg-elevated:   #F2EFE9;
-    --tn-fg-1:          #131211;
-    --tn-fg-2:          #4A4640;
-    --tn-fg-3:          #877F73;
-    --tn-border:        #E4DFD7;
-    --tn-border-strong: #C9C2B4;
+  [data-palette="noir"] {
+    --tn-primary: #1c1a18;
+    --tn-primary-hover: #2a2724;
+    --tn-primary-press: #1c1714;
+    --tn-accent: #9d8264;
+    --tn-accent-soft: #dcd1c0;
+    --tn-bg-page: #f8f6f2;
+    --tn-bg-surface: #ffffff;
+    --tn-bg-elevated: #f2efe9;
+    --tn-fg-1: #131211;
+    --tn-fg-2: #4a4640;
+    --tn-fg-3: #877f73;
+    --tn-border: #e4dfd7;
+    --tn-border-strong: #c9c2b4;
   }
 
   /* ── Alternate palette: Rose ── */
-  [data-palette='rose'] {
-    --tn-primary:       #9E5A5A;
-    --tn-primary-hover: #7F4747;
-    --tn-primary-press: #6B3C3C;
-    --tn-accent:        #D4A5A5;
-    --tn-accent-soft:   #F0DBDB;
-    --tn-bg-page:       #FBF0EE;
-    --tn-bg-surface:    #FFFFFF;
-    --tn-bg-elevated:   #F8E7E4;
-    --tn-fg-1:          #2B1F1F;
-    --tn-fg-2:          #5C4A4A;
-    --tn-fg-3:          #927E7E;
-    --tn-border:        #EFDEDA;
-    --tn-border-strong: #DCC4BF;
+  [data-palette="rose"] {
+    --tn-primary: #9e5a5a;
+    --tn-primary-hover: #7f4747;
+    --tn-primary-press: #6b3c3c;
+    --tn-accent: #d4a5a5;
+    --tn-accent-soft: #f0dbdb;
+    --tn-bg-page: #fbf0ee;
+    --tn-bg-surface: #ffffff;
+    --tn-bg-elevated: #f8e7e4;
+    --tn-fg-1: #2b1f1f;
+    --tn-fg-2: #5c4a4a;
+    --tn-fg-3: #927e7e;
+    --tn-border: #efdeda;
+    --tn-border-strong: #dcc4bf;
   }
 
   /* ── Alternate palette: Sage ── */
-  [data-palette='sage'] {
-    --tn-primary:       #5C7560;
-    --tn-primary-hover: #45593F;
+  [data-palette="sage"] {
+    --tn-primary: #5c7560;
+    --tn-primary-hover: #45593f;
     --tn-primary-press: #384631;
-    --tn-accent:        #A8B5A0;
-    --tn-accent-soft:   #D5DDCB;
-    --tn-bg-page:       #F1F3EE;
-    --tn-bg-surface:    #FFFFFF;
-    --tn-bg-elevated:   #E7ECDF;
-    --tn-fg-1:          #1F2620;
-    --tn-fg-2:          #4A544A;
-    --tn-fg-3:          #818A7E;
-    --tn-border:        #DDE3D5;
-    --tn-border-strong: #C0CAB5;
+    --tn-accent: #a8b5a0;
+    --tn-accent-soft: #d5ddcb;
+    --tn-bg-page: #f1f3ee;
+    --tn-bg-surface: #ffffff;
+    --tn-bg-elevated: #e7ecdf;
+    --tn-fg-1: #1f2620;
+    --tn-fg-2: #4a544a;
+    --tn-fg-3: #818a7e;
+    --tn-border: #dde3d5;
+    --tn-border-strong: #c0cab5;
   }
 
   /* ── Density variants ── */
-  [data-density='compact'] {
-    --tn-density-pad:      14px;
-    --tn-density-gap:      12px;
+  [data-density="compact"] {
+    --tn-density-pad: 14px;
+    --tn-density-gap: 12px;
     --tn-density-card-pad: 10px;
   }
 
-  [data-density='spacious'] {
-    --tn-density-pad:      32px;
-    --tn-density-gap:      28px;
+  [data-density="spacious"] {
+    --tn-density-pad: 32px;
+    --tn-density-gap: 28px;
     --tn-density-card-pad: 22px;
   }
 
   html {
-    scroll-behavior: smooth;
+    overflow-x: clip;
+    scroll-behavior: auto;
   }
 
   body {
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    overscroll-behavior-y: contain;
     background-color: var(--tn-bg-page);
     color: var(--tn-fg-1);
     font-family: var(--tn-font-body);
+  }
+
+  /* Vùng cuộn ngang chỉ bên trong component, không kéo cả trang */
+  [data-scroll-x] {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--tn-primary);
+    outline-offset: 2px;
   }
 }
 
@@ -138,5 +154,50 @@
     font-family: var(--tn-font-brand);
     letter-spacing: 0.18em;
     font-weight: 400;
+  }
+
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .h-safe-bottom {
+    height: env(safe-area-inset-bottom, 0px);
+  }
+
+  @keyframes tn-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes tn-toast-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -8px);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+
+  .tn-fade-in {
+    animation: tn-fade-in 0.28s ease-out both;
+  }
+
+  .tn-toast-in {
+    animation: tn-toast-in 0.32s ease-out both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tn-fade-in,
+    .tn-toast-in {
+      animation: none;
+    }
   }
 }

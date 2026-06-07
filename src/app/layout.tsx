@@ -2,8 +2,13 @@ import type { Metadata } from 'next';
 import { Cormorant_Garamond, Italiana, Inter } from 'next/font/google';
 import './globals.css';
 import Header from '@/components/layout/Header';
+import { fetchCategoriesForNav } from '@/lib/api';
 import Footer from '@/components/layout/Footer';
 import MobileBottomNav from '@/components/layout/MobileBottomNav';
+import CartToast from '@/components/cart/CartToast';
+import CartHydrator from '@/components/cart/CartHydrator';
+import SkipToContent from '@/components/layout/SkipToContent';
+import ScrollToTop from '@/components/layout/ScrollToTop';
 
 // Display / editorial font — Cormorant Garamond italic dùng cho tất cả tiêu đề lớn
 const cormorantGaramond = Cormorant_Garamond({
@@ -36,21 +41,29 @@ export const metadata: Metadata = {
   keywords: ['Thiên Nga Store', 'thời trang công sở', 'đầm công sở', 'áo công sở', 'phụ kiện'],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const categories = await fetchCategoriesForNav();
+
   return (
     <html
       lang="vi"
-      className={`${cormorantGaramond.variable} ${italiana.variable} ${inter.variable} h-full antialiased scroll-smooth`}
+      className={`${cormorantGaramond.variable} ${italiana.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-screen flex flex-col bg-[var(--tn-bg-page)] text-[var(--tn-fg-1)] font-body">
-        <Header />
-        <main className="flex-1 pb-14 md:pb-0">{children}</main>
+        <SkipToContent />
+        <CartHydrator />
+        <Header categories={categories} />
+        <CartToast />
+        <main id="main-content" className="flex-1 pb-14 md:pb-0 outline-none overflow-x-clip max-w-full">
+          {children}
+        </main>
         <Footer />
         <MobileBottomNav />
+        <ScrollToTop />
       </body>
     </html>
   );

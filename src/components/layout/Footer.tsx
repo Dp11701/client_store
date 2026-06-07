@@ -10,34 +10,34 @@ const NAV_COLUMNS = [
   {
     heading: 'Mua sắm',
     links: [
-      { label: 'Đầm công sở',   href: '/danh-muc/dam-cong-so' },
-      { label: 'Áo công sở',    href: '/danh-muc/ao-cong-so' },
+      { label: 'Đầm công sở', href: '/danh-muc/dam-cong-so' },
+      { label: 'Áo công sở', href: '/danh-muc/ao-cong-so' },
       { label: 'Vest & Blazer', href: '/danh-muc/vest' },
-      { label: 'Phụ kiện',      href: '/danh-muc/phu-kien' },
-      { label: 'Hàng mới về',   href: '/danh-muc/dam-cong-so' },
-      { label: 'Sale',          href: '/danh-muc/dam-cong-so' },
+      { label: 'Phụ kiện', href: '/danh-muc/phu-kien' },
+      { label: 'Hàng mới về', href: '/tim-kiem?tag=M%E1%BB%9Bi+v%E1%BB%81' },
+      { label: 'Sale', href: '/tim-kiem?tag=Sale' },
     ],
   },
   {
     heading: 'Hỗ trợ',
     links: [
-      { label: 'Liên hệ',             href: '/lien-he' },
+      { label: 'Liên hệ', href: '/lien-he' },
       { label: 'Chính sách giao hàng', href: '/chinh-sach-giao-hang' },
-      { label: 'Chính sách đổi trả',  href: '/doi-tra' },
-      { label: 'Câu hỏi thường gặp',  href: '/faq' },
+      { label: 'Chính sách đổi trả', href: '/doi-tra' },
+      { label: 'Câu hỏi thường gặp', href: '/faq' },
       { label: 'Hướng dẫn chọn size', href: '/size-guide' },
-      { label: 'Theo dõi đơn hàng',   href: '/theo-doi-don-hang' },
+      { label: 'Theo dõi đơn hàng', href: '/theo-doi-don-hang' },
     ],
   },
   {
     heading: 'Về Thiên Nga',
     links: [
-      { label: 'Câu chuyện',   href: '/ve-chung-toi' },
-      { label: 'Bộ sưu tập',  href: '/danh-muc/dam-cong-so' },
-      { label: 'Lookbook',     href: '/lookbook' },
-      { label: 'Nhật ký',     href: '/nhat-ky' },
-      { label: 'Showroom',     href: '/showroom' },
-      { label: 'Hợp tác',     href: '/hop-tac' },
+      { label: 'Câu chuyện', href: '/ve-chung-toi' },
+      { label: 'Bộ sưu tập', href: '/danh-muc/dam-cong-so' },
+      { label: 'Lookbook', href: '/lookbook' },
+      { label: 'Nhật ký', href: '/nhat-ky' },
+      { label: 'Showroom', href: '/showroom' },
+      { label: 'Hợp tác', href: '/hop-tac' },
     ],
   },
   {
@@ -45,8 +45,8 @@ const NAV_COLUMNS = [
     links: [
       { label: 'Điều khoản dịch vụ', href: '/dieu-khoan' },
       { label: 'Chính sách bảo mật', href: '/bao-mat' },
-      { label: 'Chính sách cookie',  href: '/cookie' },
-      { label: 'Quy chế hoạt động',  href: '/quy-che' },
+      { label: 'Chính sách cookie', href: '/cookie' },
+      { label: 'Quy chế hoạt động', href: '/quy-che' },
     ],
   },
 ] as const;
@@ -115,7 +115,10 @@ const Footer: React.FC = () => {
               ✓ Cảm ơn bạn đã đăng ký! Chúng tôi sẽ liên lạc sớm.
             </p>
           ) : (
-            <form onSubmit={handleSubscribe} className="flex gap-2">
+            <form
+              onSubmit={handleSubscribe}
+              className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto"
+            >
               <Input
                 type="email"
                 placeholder="Email của bạn"
@@ -123,9 +126,9 @@ const Footer: React.FC = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 aria-label="Địa chỉ email"
-                className="flex-1"
+                className="flex-1 min-h-[44px]"
               />
-              <Button type="submit" variant="primary" size="md">
+              <Button type="submit" variant="primary" className="min-h-[44px] sm:px-8">
                 Đăng ký
               </Button>
             </form>

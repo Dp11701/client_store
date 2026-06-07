@@ -1,77 +1,245 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import { CartItem, Product } from '@/types';
+import {
+  buildOrderSummary,
+  makeCartLineId,
+  type CartOrderSummary,
+} from '@/lib/cart-utils';
+import { fetchVoucherByCode } from '@/lib/api';
+import type { Voucher } from '@/types';
+import { isProductInStock, resolveCartVariant } from '@/lib/cart-variants';
+import { formatVND } from '@/lib/utils';
+
+function formatMinPurchase(amount: number) {
+  return formatVND(amount);
+}
+
+const MAX_QTY = 99;
+
+export interface CartToast {
+  message: string;
+  variant: 'success' | 'error';
+  href?: string;
+  hrefLabel?: string;
+}
+
+interface AddItemResult {
+  ok: boolean;
+  error?: string;
+  merged?: boolean;
+}
+
+interface ApplyVoucherResult {
+  ok: boolean;
+  error?: string;
+}
 
 interface CartStore {
   items: CartItem[];
-  addItem: (product: Product, color: string, size: string, quantity: number) => void;
+  giftWrap: boolean;
+  appliedVoucher: string | null;
+  appliedVoucherData: Voucher | null;
+  toast: CartToast | null;
+
+  addItem: (product: Product, color: string, size: string, quantity: number) => AddItemResult;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
+  setGiftWrap: (enabled: boolean) => void;
+  applyVoucher: (code: string) => Promise<ApplyVoucherResult>;
+  hydrateVoucher: () => Promise<void>;
+  clearVoucher: () => void;
   clearCart: () => void;
+  dismissToast: () => void;
+
   getTotalPrice: () => number;
   getTotalItems: () => number;
+  getOrderSummary: () => CartOrderSummary;
 }
 
 export const useCartStore = create<CartStore>()(
   persist(
     (set, get) => ({
       items: [],
-      addItem: (product, color, size, quantity) => {
-        set((state) => {
-          const existingItem = state.items.find(
-            (item) =>
-              item.product.id === product.id &&
-              item.color === color &&
-              item.size === size
-          );
+      giftWrap: false,
+      appliedVoucher: null,
+      appliedVoucherData: null,
+      toast: null,
 
-          if (existingItem) {
+      addItem: (product, color, size, quantity) => {
+        const variant = resolveCartVariant(product, color, size);
+        if (!variant.ok) {
+          const msg =
+            variant.error === 'size_unavailable'
+              ? 'Size đã chọn hiện hết hàng'
+              : 'Vui lòng chọn size trước khi thêm vào giỏ';
+          set({ toast: { message: msg, variant: 'error' } });
+          return { ok: false, error: variant.error };
+        }
+        if (!isProductInStock(product)) {
+          set({ toast: { message: 'Sản phẩm hiện không còn hàng', variant: 'error' } });
+          return { ok: false, error: 'out_of_stock' };
+        }
+
+        const { color: resolvedColor, size: resolvedSize } = variant;
+        const qty = Math.min(MAX_QTY, Math.max(1, Math.floor(quantity)));
+        const lineId = makeCartLineId(product.id, resolvedColor, resolvedSize);
+
+        let merged = false;
+        const actionLabel = { current: 'Đã thêm vào giỏ hàng' };
+
+        set((state) => {
+          const existing = state.items.find((item) => item.id === lineId);
+          if (existing) {
+            merged = true;
+            actionLabel.current = 'Đã cập nhật số lượng trong giỏ';
+            const nextQty = Math.min(MAX_QTY, existing.quantity + qty);
             return {
               items: state.items.map((item) =>
-                item.id === existingItem.id
-                  ? { ...item, quantity: item.quantity + quantity }
-                  : item
+                item.id === lineId ? { ...item, quantity: nextQty } : item
               ),
+              toast: {
+                message: `${actionLabel.current}: ${product.title}`,
+                variant: 'success' as const,
+                href: '/gio-hang',
+                hrefLabel: 'Xem giỏ hàng',
+              },
             };
           }
-
           return {
             items: [
               ...state.items,
-              {
-                id: `${product.id}-${color}-${size}-${Date.now()}`,
-                product,
-                quantity,
-                color,
-                size,
-              },
+              { id: lineId, product, quantity: qty, color: resolvedColor, size: resolvedSize },
             ],
+            toast: {
+              message: `${actionLabel.current}: ${product.title}`,
+              variant: 'success' as const,
+              href: '/gio-hang',
+              hrefLabel: 'Xem giỏ hàng',
+            },
           };
         });
+
+        return { ok: true, merged };
       },
+
       removeItem: (id) =>
         set((state) => ({
           items: state.items.filter((item) => item.id !== id),
         })),
-      updateQuantity: (id, quantity) =>
+
+      updateQuantity: (id, quantity) => {
+        if (quantity < 1) {
+          get().removeItem(id);
+          return;
+        }
         set((state) => ({
           items: state.items.map((item) =>
-            item.id === id ? { ...item, quantity } : item
+            item.id === id
+              ? { ...item, quantity: Math.min(MAX_QTY, Math.floor(quantity)) }
+              : item
           ),
-        })),
-      clearCart: () => set({ items: [] }),
-      getTotalPrice: () => {
-        return get().items.reduce(
-          (total, item) => total + item.product.price * item.quantity,
-          0
-        );
+        }));
       },
-      getTotalItems: () => {
-        return get().items.reduce((total, item) => total + item.quantity, 0);
+
+      setGiftWrap: (enabled) => set({ giftWrap: enabled }),
+
+      applyVoucher: async (code) => {
+        const trimmed = code.trim();
+        if (!trimmed) {
+          return { ok: false, error: 'empty' };
+        }
+
+        const voucher = await fetchVoucherByCode(trimmed);
+        if (!voucher || !voucher.isActive) {
+          set({ toast: { message: 'Mã giảm giá không hợp lệ hoặc đã hết hạn', variant: 'error' } });
+          return { ok: false, error: 'invalid' };
+        }
+
+        const summary = buildOrderSummary(get().items, null);
+        if (voucher.minPurchase && summary.subtotal < voucher.minPurchase) {
+          set({
+            toast: {
+              message: `Đơn tối thiểu ${formatMinPurchase(voucher.minPurchase)} để dùng mã này`,
+              variant: 'error',
+            },
+          });
+          return { ok: false, error: 'min_purchase' };
+        }
+
+        set({
+          appliedVoucher: voucher.code,
+          appliedVoucherData: voucher,
+          toast: { message: `Đã áp dụng mã ${voucher.code}`, variant: 'success' },
+        });
+        return { ok: true };
       },
+
+      hydrateVoucher: async () => {
+        const { appliedVoucher, appliedVoucherData } = get();
+        if (!appliedVoucher || appliedVoucherData) return;
+        const voucher = await fetchVoucherByCode(appliedVoucher);
+        if (voucher?.isActive) {
+          set({ appliedVoucherData: voucher });
+        } else {
+          set({ appliedVoucher: null, appliedVoucherData: null });
+        }
+      },
+
+      clearVoucher: () => set({ appliedVoucher: null, appliedVoucherData: null }),
+
+      clearCart: () =>
+        set({ items: [], appliedVoucher: null, appliedVoucherData: null, giftWrap: false }),
+
+      dismissToast: () => set({ toast: null }),
+
+      getTotalPrice: () => buildOrderSummary(get().items, get().appliedVoucherData).subtotal,
+
+      getTotalItems: () =>
+        get().items.reduce((total, item) => total + item.quantity, 0),
+
+      getOrderSummary: () =>
+        buildOrderSummary(get().items, get().appliedVoucherData),
     }),
     {
       name: 'cart-storage',
+      skipHydration: true,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        items: state.items,
+        giftWrap: state.giftWrap,
+        appliedVoucher: state.appliedVoucher,
+        appliedVoucherData: state.appliedVoucherData,
+      }),
+      merge: (persisted, current) => {
+        const p = persisted as Partial<CartStore>;
+        const byId = new Map<string, CartItem>();
+        for (const item of p.items ?? []) {
+          if (item?.id && item?.product?.id) byId.set(item.id, item);
+        }
+        for (const item of current.items ?? []) {
+          if (item?.id && item?.product?.id) byId.set(item.id, item);
+        }
+        return {
+          ...current,
+          giftWrap: current.giftWrap ?? p.giftWrap ?? false,
+          items: Array.from(byId.values()),
+          appliedVoucher: current.appliedVoucher ?? p.appliedVoucher ?? null,
+          appliedVoucherData:
+            current.appliedVoucherData ?? p.appliedVoucherData ?? null,
+          toast: null,
+        };
+      },
+      onRehydrateStorage: () => (state, err) => {
+        if (err) {
+          console.warn('[cart] rehydrate failed', err);
+          return;
+        }
+        if (!state) return;
+        state.items = (state.items ?? []).filter(
+          (item) => item?.id && item?.product?.id
+        );
+      },
     }
   )
 );

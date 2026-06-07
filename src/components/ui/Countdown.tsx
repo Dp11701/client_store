@@ -32,10 +32,13 @@ function pad(n: number) {
 export function Countdown({
   endDate,
   size = 'md',
+  format = 'cards',
   className,
 }: Readonly<{
   endDate: Date;
   size?: 'sm' | 'md';
+  /** cards = 3 cột (homepage); inline = "05 giờ : 23 phút : 41 giây" (PDP) */
+  format?: 'cards' | 'inline';
   className?: string;
 }>) {
   const [left, setLeft] = useState<TimeLeft>(() => calcTimeLeft(endDate));
@@ -44,6 +47,32 @@ export function Countdown({
     const id = setInterval(() => setLeft(calcTimeLeft(endDate)), 1_000);
     return () => clearInterval(id);
   }, [endDate]);
+
+  if (format === 'inline') {
+    const textClass =
+      size === 'sm'
+        ? 'font-display text-[22px] md:text-[26px] text-white leading-none'
+        : 'font-display text-[26px] md:text-[28px] text-white leading-none';
+
+    return (
+      <p className={cn(textClass, className)} aria-live="polite">
+        <span className="text-[var(--tn-accent)]">{pad(left.h)}</span>
+        <span className="text-white/70 text-[14px] md:text-[16px] font-body font-normal mx-1">
+          giờ
+        </span>
+        <span className="text-[var(--tn-accent)]">:</span>
+        <span className="text-[var(--tn-accent)] ml-1">{pad(left.m)}</span>
+        <span className="text-white/70 text-[14px] md:text-[16px] font-body font-normal mx-1">
+          phút
+        </span>
+        <span className="text-[var(--tn-accent)]">:</span>
+        <span className="text-[var(--tn-accent)] ml-1">{pad(left.s)}</span>
+        <span className="text-white/70 text-[14px] md:text-[16px] font-body font-normal ml-1">
+          giây
+        </span>
+      </p>
+    );
+  }
 
   const numClass = size === 'sm'
     ? 'font-display text-[24px] leading-none text-white'

@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
  *   ghost    — transparent; hover bg --tn-bg-elevated
  *   danger   — bg --tn-danger
  */
-const buttonVariants = cva(
+export const buttonVariants = cva(
   [
     // Base
     'inline-flex items-center justify-center gap-2',

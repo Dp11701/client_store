@@ -1,0 +1,803 @@
+'use client';
+
+import React, { useState, useMemo } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import Button from '@/components/ui/Button';
+import Badge, { StarRating } from '@/components/ui/Badge';
+import ProductCard from '@/components/common/ProductCard';
+import { Countdown } from '@/components/ui/Countdown';
+import { REVIEWS } from '@/data/mock';
+import type { Category, Product, Voucher } from '@/types';
+import { ProductGallery } from './ProductGallery';
+import { formatVND } from '@/lib/utils';
+import { useCartStore } from '@/store/cart';
+import { useWishlistStore } from '@/store/wishlist';
+import { prepareAddToCart } from '@/lib/cart-actions';
+import {
+  getDefaultSize,
+  isProductInStock,
+  isSizeAvailable,
+} from '@/lib/cart-variants';
+import { getProductImages } from '@/lib/product';
+import { cn } from '@/lib/utils';
+
+const FLASH_SALE_END = new Date(Date.now() + 5 * 3_600_000 + 23 * 60_000 + 41_000);
+
+const TABS = [
+  'Chi tiết sản phẩm',
+  'Chất liệu & Bảo quản',
+  'Hướng dẫn size',
+] as const;
+type Tab = (typeof TABS)[number];
+
+const CARE_TIPS = [
+  'Giặt tay hoặc máy giặt chế độ nhẹ, nước lạnh',
+  'Không dùng chất tẩy mạnh',
+  'Phơi trong bóng râm, tránh ánh nắng trực tiếp',
+  'Là ủi mặt trái ở nhiệt độ thấp',
+  'Bảo quản trên mắc áo, tránh gấp lâu ngày',
+];
+
+const SIZE_TABLE = [
+  ['XS', '80', '62', '86', '155–162'],
+  ['S', '84', '66', '90', '158–165'],
+  ['M', '88', '70', '94', '162–168'],
+  ['L', '92', '74', '98', '165–172'],
+  ['XL', '96', '78', '102', '168–175'],
+] as const;
+
+function AttrCell({ label, value }: Readonly<{ label: string; value: string }>) {
+  return (
+    <div className="py-4 border-b border-[var(--tn-border)]">
+      <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--tn-fg-3)] mb-1">
+        {label}
+      </dt>
+      <dd className="text-[14px] text-[var(--tn-fg-1)] leading-snug">{value}</dd>
+    </div>
+  );
+}
+
+function RatingBar({ star, count, total }: Readonly<{ star: number; count: number; total: number }>) {
+  const pct = total > 0 ? (count / total) * 100 : 0;
+  return (
+    <div className="flex items-center gap-3">
+      <span className="text-[12px] text-[var(--tn-fg-2)] w-4 text-right">{star}</span>
+      <div className="flex-1 h-[3px] bg-[var(--tn-border)] rounded-pill overflow-hidden">
+        <div
+          className="h-full bg-[var(--tn-accent)] rounded-pill transition-all duration-slow"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <span className="text-[11px] text-[var(--tn-fg-3)] w-6 text-right">{count}</span>
+    </div>
+  );
+}
+
+export interface ProductDetailClientProps {
+  product: Product;
+  categories: Category[];
+  relatedProducts: Product[];
+  promoVoucher?: Voucher | null;
+}
+
+function scrollToTabs() {
+  document.getElementById('pdp-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+export default function ProductDetailClient({
+  product: activeProduct,
+  categories,
+  relatedProducts,
+  promoVoucher = null,
+}: Readonly<ProductDetailClientProps>) {
+  const router = useRouter();
+
+  const cart = useCartStore();
+  const wishlist = useWishlistStore();
+
+  const [selectedColor, setSelectedColor] = useState(
+    () => activeProduct.colors[0]?.name ?? ''
+  );
+  const [selectedSize, setSelectedSize] = useState(() => getDefaultSize(activeProduct));
+  const [qty, setQty] = useState(1);
+  const [savedVoucher, setSavedVoucher] = useState(false);
+  const [activeTab, setActiveTab] = useState<Tab>('Chi tiết sản phẩm');
+  const [addedMsg, setAddedMsg] = useState(false);
+
+  const category = activeProduct.categorySlug
+    ? categories.find((c) => c.slug === activeProduct.categorySlug)
+    : undefined;
+  const reviews = REVIEWS.filter((r) => r.productId === activeProduct.id);
+  const reviewCount = reviews.length > 0 ? reviews.length : activeProduct.reviews;
+  const isWishlisted = wishlist.hasItem(activeProduct.id);
+  const inStock = isProductInStock(activeProduct);
+  const canAdd =
+    inStock && prepareAddToCart(activeProduct, selectedColor, selectedSize).ok;
+
+  const discountPct = activeProduct.originalPrice
+    ? Math.round(
+      ((activeProduct.originalPrice - activeProduct.price) / activeProduct.originalPrice) * 100
+    )
+    : 0;
+
+  const allImages = getProductImages(activeProduct);
+
+  const ratingCounts = useMemo(
+    () =>
+      [5, 4, 3, 2, 1].map((star) => ({
+        star,
+        count: reviews.filter((r) => r.rating === star).length,
+      })),
+    [reviews]
+  );
+
+  const avgRating = reviews.length
+    ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+    : activeProduct.rating;
+
+  function handleAddToCart(): boolean {
+    if (!inStock) return false;
+
+    const prepared = prepareAddToCart(
+      activeProduct,
+      selectedColor,
+      selectedSize
+    );
+    if (!prepared.ok) return false;
+
+    setSelectedColor(prepared.color);
+    setSelectedSize(prepared.size);
+
+    const result = cart.addItem(
+      activeProduct,
+      prepared.color,
+      prepared.size,
+      qty
+    );
+    if (!result.ok) return false;
+
+    setAddedMsg(true);
+    setTimeout(() => setAddedMsg(false), 2_000);
+    return true;
+  }
+
+  function handleBuyNow() {
+    if (handleAddToCart()) router.push('/thanh-toan');
+  }
+
+  function handleWishlist() {
+    if (isWishlisted) wishlist.removeItem(activeProduct.id);
+    else wishlist.addItem(activeProduct);
+  }
+
+  const attrs = [
+    { label: 'Chất liệu', value: activeProduct.material },
+    { label: 'Xuất xứ', value: activeProduct.origin },
+    activeProduct.lining ? { label: 'Lót trong', value: activeProduct.lining } : null,
+    activeProduct.fit ? { label: 'Phù hợp', value: activeProduct.fit } : null,
+    activeProduct.modelHeight ? { label: 'Cao của mẫu', value: activeProduct.modelHeight } : null,
+    { label: 'Mã SKU', value: activeProduct.sku },
+    activeProduct.collection ? { label: 'Bộ sưu tập', value: activeProduct.collection } : null,
+  ].filter((a): a is { label: string; value: string } => Boolean(a?.value?.trim()));
+
+  const sizeGridClass =
+    activeProduct.sizes.length <= 4
+      ? 'grid-cols-4'
+      : activeProduct.sizes.length <= 6
+        ? 'grid-cols-3 sm:grid-cols-6'
+        : 'grid-cols-4 sm:grid-cols-5';
+
+  return (
+    <div className="bg-[var(--tn-bg-page)] pb-28 md:pb-0">
+      <div className="max-w-[1440px] mx-auto px-6 md:px-12 py-6 md:py-10">
+
+        {/* Breadcrumb */}
+        <nav
+          className="flex flex-wrap gap-x-2 gap-y-1 mb-6 md:mb-8 text-[12px] text-[var(--tn-fg-3)]"
+          aria-label="Breadcrumb"
+        >
+          <Link href="/" className="hover:text-[var(--tn-fg-1)] transition-colors">
+            Trang chủ
+          </Link>
+          <span aria-hidden>/</span>
+          {category ? (
+            <Link
+              href={`/danh-muc/${category.slug}`}
+              className="hover:text-[var(--tn-fg-1)] transition-colors"
+            >
+              {category.name}
+            </Link>
+          ) : activeProduct.categorySlug ? (
+            <Link
+              href={`/danh-muc/${activeProduct.categorySlug}`}
+              className="hover:text-[var(--tn-fg-1)] transition-colors"
+            >
+              {activeProduct.categorySlug}
+            </Link>
+          ) : null}
+          <span aria-hidden>/</span>
+          <span className="text-[var(--tn-fg-1)]">{activeProduct.title}</span>
+        </nav>
+
+        {/* Gallery + detail — 64px | 1fr | 460px */}
+        <div className="grid grid-cols-1 lg:grid-cols-[64px_1fr_460px] gap-4 lg:gap-6 mb-16 md:mb-20">
+          <ProductGallery
+            productId={activeProduct.id}
+            title={activeProduct.title}
+            images={allImages}
+            isSale={activeProduct.isSale}
+            discountPct={discountPct}
+          />
+
+          <div className="order-3 flex flex-col gap-5 lg:max-w-[460px] lg:ml-auto w-full">
+            <div className="flex flex-wrap items-center gap-2">
+              {activeProduct.collection ? (
+                <p className="text-eyebrow text-[var(--tn-primary)]">{activeProduct.collection}</p>
+              ) : null}
+              {activeProduct.isNew && (
+                <Badge variant="new" className="!text-[10px]">
+                  Mới
+                </Badge>
+              )}
+              {!inStock && (
+                <Badge variant="dark" className="!text-[10px]">
+                  Hết hàng
+                </Badge>
+              )}
+            </div>
+
+            <div className="flex items-start justify-between gap-3 -mt-1">
+              <h1 className="font-display italic text-[32px] md:text-[36px] font-medium text-[var(--tn-fg-1)] leading-tight">
+                {activeProduct.title}
+              </h1>
+              <button
+                type="button"
+                onClick={handleWishlist}
+                aria-label={isWishlisted ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}
+                className="flex-shrink-0 w-11 h-11 rounded-circle border border-[var(--tn-border-strong)]
+                           hover:border-[var(--tn-fg-1)] flex items-center justify-center transition-colors duration-300"
+              >
+                <svg
+                  className={cn(
+                    'w-5 h-5 transition-colors duration-300',
+                    isWishlisted
+                      ? 'fill-[var(--tn-danger)] text-[var(--tn-danger)]'
+                      : 'fill-none stroke-[var(--tn-fg-1)]'
+                  )}
+                  viewBox="0 0 24 24"
+                  strokeWidth={1.5}
+                  aria-hidden
+                >
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap text-[13px]">
+              <StarRating rating={avgRating} size="sm" />
+              <span className="font-medium text-[var(--tn-fg-1)]">{avgRating.toFixed(1)}/5</span>
+              <span className="text-[var(--tn-fg-3)]">({reviewCount} đánh giá)</span>
+              <span className="text-[var(--tn-fg-3)]">· {activeProduct.sold} đã bán</span>
+            </div>
+
+            <div>
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <span className="font-display text-[32px] text-[var(--tn-primary)] leading-none">
+                  {formatVND(activeProduct.price)}
+                </span>
+                {activeProduct.originalPrice && (
+                  <span className="text-[16px] text-[var(--tn-fg-3)] line-through">
+                    {formatVND(activeProduct.originalPrice)}
+                  </span>
+                )}
+              </div>
+              {activeProduct.originalPrice && (
+                <div className="mt-2">
+                  <Badge variant="gold">
+                    Tiết kiệm {formatVND(activeProduct.originalPrice - activeProduct.price)}
+                  </Badge>
+                </div>
+              )}
+            </div>
+
+            {activeProduct.isSale && activeProduct.originalPrice && discountPct > 0 && (
+              <div className="bg-[var(--tn-fg-1)] text-white px-4 py-4 transition-opacity duration-300">
+                <p className="text-eyebrow text-[var(--tn-accent)] mb-2">
+                  Flash sale kết thúc trong
+                </p>
+                <Countdown endDate={FLASH_SALE_END} format="inline" size="sm" />
+              </div>
+            )}
+
+            {activeProduct.colors.length > 0 && (
+              <div>
+                <p className="text-[13px] font-medium text-[var(--tn-fg-1)] mb-3">
+                  Màu: <span className="font-normal text-[var(--tn-fg-2)]">{selectedColor}</span>
+                </p>
+                <div className="flex gap-2.5 flex-wrap">
+                  {activeProduct.colors.map((c) => (
+                    <button
+                      key={c.code}
+                      type="button"
+                      onClick={() => setSelectedColor(c.name)}
+                      title={c.name}
+                      style={{ backgroundColor: c.code }}
+                      aria-label={c.name}
+                      aria-pressed={selectedColor === c.name}
+                      className={cn(
+                        'w-9 h-9 rounded-circle transition-all duration-fast',
+                        selectedColor === c.name
+                          ? 'ring-2 ring-[var(--tn-fg-1)] ring-offset-2'
+                          : 'ring-1 ring-[var(--tn-border)] hover:ring-[var(--tn-border-strong)]'
+                      )}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeProduct.sizes.length > 0 && (
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-[13px] font-medium text-[var(--tn-fg-1)]">Size</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('Hướng dẫn size');
+                      scrollToTabs();
+                    }}
+                    className="text-[12px] text-[var(--tn-primary)] underline underline-offset-2"
+                  >
+                    Hướng dẫn chọn size
+                  </button>
+                </div>
+                <div className={cn('grid gap-2', sizeGridClass)}>
+                  {activeProduct.sizes.map((s) => (
+                    <button
+                      key={s.size}
+                      type="button"
+                      onClick={() => isSizeAvailable(s) && setSelectedSize(s.size)}
+                      disabled={!isSizeAvailable(s)}
+                      aria-pressed={selectedSize === s.size}
+                      className={cn(
+                        'py-[14px] text-[14px] border transition-all duration-fast',
+                        selectedSize === s.size
+                          ? 'bg-[var(--tn-fg-1)] text-white border-[var(--tn-fg-1)]'
+                          : 'border-[var(--tn-border-strong)] text-[var(--tn-fg-1)] hover:border-[var(--tn-fg-1)]',
+                        !isSizeAvailable(s) &&
+                        'line-through text-[var(--tn-fg-3)] bg-[var(--tn-bg-elevated)] cursor-not-allowed'
+                      )}
+                    >
+                      {s.size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <p className="text-[13px] font-medium text-[var(--tn-fg-1)] mb-3">Số lượng</p>
+              <div className="flex items-center border border-[var(--tn-border-strong)] w-fit h-10 mb-4">
+                <button
+                  type="button"
+                  onClick={() => setQty(Math.max(1, qty - 1))}
+                  className="w-9 h-full flex items-center justify-center text-[18px] hover:bg-[var(--tn-bg-elevated)] transition-colors"
+                  aria-label="Giảm số lượng"
+                >
+                  −
+                </button>
+                <span className="w-10 text-center text-[14px] font-medium">{qty}</span>
+                <button
+                  type="button"
+                  onClick={() => setQty(qty + 1)}
+                  className="w-9 h-full flex items-center justify-center text-[18px] hover:bg-[var(--tn-bg-elevated)] transition-colors"
+                  aria-label="Tăng số lượng"
+                >
+                  +
+                </button>
+              </div>
+
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                fullWidth
+                onClick={() => handleAddToCart()}
+                disabled={!canAdd}
+                className={cn('mb-2 transition-all', addedMsg && '!bg-[var(--tn-success)]')}
+              >
+                {addedMsg
+                  ? '✓ Đã thêm vào giỏ hàng'
+                  : !inStock
+                    ? 'Hết hàng'
+                    : !canAdd
+                      ? 'Chọn size còn hàng'
+                      : `Thêm vào giỏ · ${formatVND(activeProduct.price * qty)}`}
+              </Button>
+              {addedMsg && (
+                <Link
+                  href="/gio-hang"
+                  className="block text-center text-[13px] text-[var(--tn-primary)] hover:underline mb-3"
+                >
+                  Xem giỏ hàng →
+                </Link>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                fullWidth
+                onClick={handleBuyNow}
+                disabled={!canAdd}
+              >
+                Mua ngay với 1 chạm
+              </Button>
+            </div>
+
+            {promoVoucher && (
+              <div className="flex items-center justify-between gap-4 p-4 border border-dashed border-[var(--tn-primary)]/50 bg-[var(--tn-bg-surface)]">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-[var(--tn-fg-1)]">
+                    Mã <span className="text-[var(--tn-primary)]">{promoVoucher.code}</span>
+                    <span className="font-normal text-[var(--tn-fg-2)]">
+                      {' '}
+                      ·{' '}
+                      {promoVoucher.discountType === 'percentage'
+                        ? `giảm ${promoVoucher.discount}%`
+                        : `giảm ${formatVND(promoVoucher.discount)}`}
+                    </span>
+                  </p>
+                  <p className="text-[12px] text-[var(--tn-fg-3)] mt-0.5">
+                    {promoVoucher.description}
+                    {promoVoucher.minPurchase
+                      ? ` · Đơn từ ${formatVND(promoVoucher.minPurchase)}`
+                      : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSavedVoucher((v) => !v)}
+                  className={cn(
+                    'flex-shrink-0 px-3 py-1.5 text-[11px] font-medium rounded-button border transition-all duration-300 uppercase tracking-[0.08em]',
+                    savedVoucher
+                      ? 'bg-[var(--tn-primary)] text-white border-[var(--tn-primary)]'
+                      : 'border-[var(--tn-primary)] text-[var(--tn-primary)]'
+                  )}
+                >
+                  {savedVoucher ? '✓ Đã lưu' : 'Lưu mã'}
+                </button>
+              </div>
+            )}
+
+            {/* Trust — 3 cột theo design */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[var(--tn-border)]">
+              {[
+                {
+                  title: 'Giao trong',
+                  highlight: '24–48h',
+                  desc: 'tại HN/HCM · Miễn phí với đơn từ 1.500.000đ',
+                },
+                {
+                  title: 'Đổi trả miễn phí',
+                  highlight: '14 ngày',
+                  desc: 'Không hài lòng? Hoàn toàn miễn phí',
+                },
+                {
+                  title: 'Còn hàng tại',
+                  highlight: '5 showroom',
+                  desc: 'Kiểm tra cửa hàng',
+                  link: true,
+                },
+              ].map(({ title, highlight, desc, link }) => (
+                <div key={title} className="text-center sm:text-left py-2">
+                  <p className="text-[12px] text-[var(--tn-fg-3)]">{title}</p>
+                  <p className="text-[15px] font-semibold text-[var(--tn-fg-1)] my-0.5">{highlight}</p>
+                  {link ? (
+                    <button
+                      type="button"
+                      className="text-[12px] text-[var(--tn-primary)] underline underline-offset-2"
+                    >
+                      {desc}
+                    </button>
+                  ) : (
+                    <p className="text-[12px] text-[var(--tn-fg-3)] leading-relaxed">{desc}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Mobile description teaser */}
+            <p className="md:hidden text-[14px] text-[var(--tn-fg-2)] leading-relaxed line-clamp-3">
+              {activeProduct.description}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('Chi tiết sản phẩm');
+                scrollToTabs();
+              }}
+              className="md:hidden text-[12px] text-[var(--tn-primary)] underline underline-offset-2 w-fit"
+            >
+              Xem thêm
+            </button>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div id="pdp-tabs" className="mb-12 md:mb-16 scroll-mt-24">
+          <div className="flex border-b border-[var(--tn-border)] mb-8 md:mb-10 overflow-x-auto overscroll-x-contain" data-scroll-x>
+            {TABS.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className={cn(
+                  'px-5 md:px-6 py-4 text-[12px] md:text-[13px] font-medium flex-shrink-0 whitespace-nowrap',
+                  'border-b-[2px] -mb-px transition-colors duration-300',
+                  activeTab === tab
+                    ? 'border-[var(--tn-fg-1)] text-[var(--tn-fg-1)]'
+                    : 'border-transparent text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)]'
+                )}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === 'Chi tiết sản phẩm' && (
+            <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-10 md:gap-16">
+              <div>
+                <h2 className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-4">
+                  Câu chuyện thiết kế
+                </h2>
+                {activeProduct.description ? (
+                  <p className="text-[16px] text-[var(--tn-fg-2)] leading-relaxed mb-8 whitespace-pre-line">
+                    {activeProduct.description}
+                  </p>
+                ) : (
+                  <p className="text-[14px] text-[var(--tn-fg-3)] mb-8">Chưa có mô tả chi tiết.</p>
+                )}
+                {attrs.length > 0 ? (
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
+                    {attrs.map((a) => (
+                      <AttrCell key={a.label} label={a.label} value={a.value} />
+                    ))}
+                  </dl>
+                ) : null}
+              </div>
+              <div className="relative aspect-[3/4] bg-[var(--tn-accent-soft)] overflow-hidden">
+                <Image
+                  src={allImages[1] ?? allImages[0]}
+                  alt={`${activeProduct.title} — chi tiết`}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 40vw"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'Chất liệu & Bảo quản' && (
+            <div className="max-w-2xl">
+              <h2 className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-6">
+                Chất liệu & Bảo quản
+              </h2>
+              <p className="text-[16px] text-[var(--tn-fg-2)] leading-relaxed mb-6">
+                {activeProduct.material || '—'}
+                {activeProduct.origin ? ` · Xuất xứ: ${activeProduct.origin}` : ''}
+              </p>
+              <ul className="space-y-3">
+                {CARE_TIPS.map((tip) => (
+                  <li key={tip} className="flex gap-3 text-[14px] text-[var(--tn-fg-2)]">
+                    <span className="text-[var(--tn-success)] flex-shrink-0">✓</span>
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {activeTab === 'Hướng dẫn size' && (
+            <div className="max-w-3xl">
+              <h2 className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-6">
+                Bảng size Thiên Nga
+              </h2>
+              <p className="text-[14px] text-[var(--tn-fg-3)] mb-6">
+                Đo cơ thể tại vị trí lớn nhất của ngực, eo, hông (đơn vị: cm).
+              </p>
+              <div className="overflow-x-auto overscroll-x-contain" data-scroll-x>
+                <table className="w-full min-w-[480px] text-[13px] border-collapse">
+                  <thead>
+                    <tr className="bg-[var(--tn-bg-elevated)]">
+                      {['Size', 'Ngực', 'Eo', 'Hông', 'Chiều cao'].map((h) => (
+                        <th
+                          key={h}
+                          className="py-3 px-4 text-left font-medium text-[var(--tn-fg-1)] border border-[var(--tn-border)]"
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {SIZE_TABLE.map(([size, ...vals]) => (
+                      <tr key={size} className="hover:bg-[var(--tn-bg-elevated)]">
+                        <td className="py-3 px-4 font-semibold border border-[var(--tn-border)]">
+                          {size}
+                        </td>
+                        {vals.map((v) => (
+                          <td
+                            key={v}
+                            className="py-3 px-4 text-[var(--tn-fg-2)] border border-[var(--tn-border)]"
+                          >
+                            {v}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-[12px] text-[var(--tn-fg-3)] mt-4">
+                * {activeProduct.modelHeight ?? 'Mẫu trong ảnh cao 167cm, mặc size M'}.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Reviews — Khách hàng nói gì */}
+        <section className="mb-16 md:mb-20 border-t border-[var(--tn-border)] pt-12 md:pt-16">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 md:mb-10">
+            <div>
+              <h2 className="font-display italic text-[32px] md:text-[36px] text-[var(--tn-fg-1)] leading-tight">
+                Khách hàng nói gì
+              </h2>
+              <p className="text-[14px] text-[var(--tn-fg-3)] mt-2">
+                Dựa trên {reviewCount} đánh giá
+              </p>
+            </div>
+            <Button variant="outline" size="md" className="w-fit">
+              Viết đánh giá
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-[300px_1fr] gap-10 md:gap-16">
+            <div>
+              <div className="text-center md:text-left mb-6 pb-6 border-b border-[var(--tn-border)]">
+                <div className="font-display italic text-[56px] md:text-[64px] text-[var(--tn-fg-1)] leading-none mb-2">
+                  {avgRating.toFixed(1)}
+                </div>
+                <StarRating rating={avgRating} size="md" />
+                <p className="text-[13px] text-[var(--tn-fg-3)] mt-2">{reviewCount} đánh giá</p>
+              </div>
+              <div className="space-y-3">
+                {ratingCounts.map(({ star, count }) => (
+                  <RatingBar key={star} star={star} count={count} total={reviews.length || 1} />
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-8">
+              {reviews.length > 0 ? (
+                reviews.map((review) => (
+                  <article
+                    key={review.id}
+                    className="pb-8 border-b border-[var(--tn-border)] last:border-0"
+                  >
+                    <div className="flex items-start justify-between gap-4 mb-2">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[15px] font-semibold text-[var(--tn-fg-1)]">
+                            {review.author}
+                          </span>
+                          {review.verified && (
+                            <Badge variant="success" className="!text-[9px] !py-[3px] !px-[6px]">
+                              ✓ Đã mua
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-[12px] text-[var(--tn-fg-3)] mt-1">
+                          Đã mua size {review.size} · {review.color}
+                        </p>
+                      </div>
+                      <time
+                        dateTime={new Date(review.date).toISOString()}
+                        className="text-[12px] text-[var(--tn-fg-3)] flex-shrink-0"
+                      >
+                        {new Date(review.date).toLocaleDateString('vi-VN')}
+                      </time>
+                    </div>
+                    <StarRating rating={review.rating} size="sm" />
+                    {review.title && (
+                      <h3 className="text-[14px] font-medium text-[var(--tn-fg-1)] mt-2">
+                        {review.title}
+                      </h3>
+                    )}
+                    <p className="text-[14px] text-[var(--tn-fg-2)] leading-relaxed mt-2">
+                      {review.content}
+                    </p>
+                    <button
+                      type="button"
+                      className="text-[12px] text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] mt-3 transition-colors"
+                    >
+                      Hữu ích ({review.helpful})
+                    </button>
+                  </article>
+                ))
+              ) : (
+                <p className="text-[14px] text-[var(--tn-fg-3)]">Chưa có đánh giá nào.</p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Related */}
+        <section>
+          <p className="text-eyebrow text-[var(--tn-fg-2)] mb-2">GỢI Ý CHO BẠN</p>
+          <h2 className="font-display italic text-[36px] md:text-[40px] text-[var(--tn-fg-1)] mb-8 md:mb-10">
+            Có thể bạn cũng thích
+          </h2>
+          {relatedProducts.length > 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+              {relatedProducts.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          ) : (
+            <p className="text-[14px] text-[var(--tn-fg-3)]">Chưa có sản phẩm liên quan.</p>
+          )}
+        </section>
+      </div>
+
+      {/* Mobile sticky CTA — above bottom nav */}
+      <div
+        className="md:hidden fixed bottom-14 left-0 right-0 z-30
+                      bg-[var(--tn-bg-surface)] border-t border-[var(--tn-border)]
+                      px-3 py-3 flex items-center gap-2 shadow-[0_-4px_24px_rgba(42,37,32,0.08)]"
+      >
+        <button
+          type="button"
+          onClick={handleWishlist}
+          aria-label={isWishlisted ? 'Bỏ yêu thích' : 'Yêu thích'}
+          className="w-11 h-11 flex-shrink-0 flex items-center justify-center border border-[var(--tn-border-strong)] rounded-button"
+        >
+          <svg
+            className={cn(
+              'w-5 h-5',
+              isWishlisted
+                ? 'fill-[var(--tn-danger)] text-[var(--tn-danger)]'
+                : 'fill-none stroke-[var(--tn-fg-1)]'
+            )}
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+            aria-hidden
+          >
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        </button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="flex-1 !py-3"
+          onClick={() => handleAddToCart()}
+          disabled={!canAdd}
+        >
+          Thêm vào giỏ
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          className="flex-1 !py-3"
+          onClick={handleBuyNow}
+          disabled={!canAdd}
+        >
+          Mua ngay
+        </Button>
+      </div>
+    </div>
+  );
+}

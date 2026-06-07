@@ -1,7 +1,10 @@
 export interface Product {
   id: string;
+  slug: string;
   sku: string;
   title: string;
+  /** Category slug for breadcrumb, e.g. dam-cong-so */
+  categorySlug?: string;
   collection: string;
   price: number;
   originalPrice?: number;
@@ -38,8 +41,6 @@ export interface Category {
   slug: string;
   name: string;
   description?: string;
-  image?: string;
-  count: number;
 }
 
 export interface CartItem {

@@ -1,13 +1,10 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { useWishlistStore } from '@/store/wishlist';
 import { useCartStore } from '@/store/cart';
 
-// ── Nav items ─────────────────────────────────────────────────────────────────
 const NAV_ITEMS = [
   {
     label: 'Trang chủ',
@@ -43,16 +40,16 @@ const NAV_ITEMS = [
     ),
   },
   {
-    label: 'Yêu thích',
-    href: '/yeu-thich',
+    label: 'Giỏ hàng',
+    href: '/gio-hang',
     exact: false,
+    badge: 'cart' as const,
     icon: (
       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-          d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+          d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
       </svg>
     ),
-    badge: 'wishlist',
   },
   {
     label: 'Tài khoản',
@@ -67,11 +64,16 @@ const NAV_ITEMS = [
   },
 ] as const;
 
-// ── Component ─────────────────────────────────────────────────────────────────
 const MobileBottomNav: React.FC = () => {
   const pathname = usePathname();
-  const wishlistCount = useWishlistStore((s) => s.items.length);
-  const cartCount = useCartStore((s) => s.getTotalItems());
+  const cartCount = useCartStore((s) =>
+    s.items.reduce((total, item) => total + item.quantity, 0)
+  );
+
+  const hideOnCheckout =
+    pathname.startsWith('/thanh-toan') || pathname === '/gio-hang';
+
+  if (hideOnCheckout) return null;
 
   function isActive(href: string, exact: boolean) {
     return exact ? pathname === href : pathname.startsWith(href);
@@ -88,7 +90,7 @@ const MobileBottomNav: React.FC = () => {
         {NAV_ITEMS.map((item) => {
           const active = isActive(item.href, item.exact);
           const badgeCount =
-            'badge' in item && item.badge === 'wishlist' ? wishlistCount : 0;
+            'badge' in item && item.badge === 'cart' ? cartCount : 0;
 
           return (
             <Link
@@ -96,7 +98,7 @@ const MobileBottomNav: React.FC = () => {
               href={item.href}
               className={cn(
                 'flex flex-col items-center justify-center gap-0.5 relative',
-                'transition-colors duration-fast',
+                'transition-colors duration-fast min-h-[44px]',
                 active
                   ? 'text-[var(--tn-fg-1)]'
                   : 'text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-2)]'
@@ -104,7 +106,6 @@ const MobileBottomNav: React.FC = () => {
               aria-label={item.label}
               aria-current={active ? 'page' : undefined}
             >
-              {/* Active indicator — thin top bar */}
               {active && (
                 <span
                   className="absolute top-0 left-1/2 -translate-x-1/2
@@ -112,37 +113,30 @@ const MobileBottomNav: React.FC = () => {
                   aria-hidden
                 />
               )}
-
-              {/* Icon + optional badge */}
               <span className="relative">
                 {item.icon}
                 {badgeCount > 0 && (
                   <span
-                    className="absolute -top-1.5 -right-1.5
-                               min-w-[16px] h-4 px-1
-                               bg-[var(--tn-danger)] text-white
-                               text-[9px] font-medium leading-none
+                    className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1
+                               bg-[var(--tn-primary)] text-white text-[9px] font-medium
                                rounded-full flex items-center justify-center"
-                    aria-label={`${badgeCount} sản phẩm`}
                   >
                     {badgeCount > 99 ? '99+' : badgeCount}
                   </span>
                 )}
               </span>
-
-              {/* Label */}
-              <span className={cn(
-                'font-body leading-none',
-                active ? 'text-[9px] font-semibold' : 'text-[9px] font-medium'
-              )}>
+              <span
+                className={cn(
+                  'font-body leading-none text-[9px]',
+                  active ? 'font-semibold' : 'font-medium'
+                )}
+              >
                 {item.label}
               </span>
             </Link>
           );
         })}
       </div>
-
-      {/* Safe area spacer for devices with home indicator */}
       <div className="h-safe-bottom bg-[var(--tn-bg-surface)]" />
     </nav>
   );

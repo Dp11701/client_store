@@ -1,46 +1,24 @@
 import { Product, Category, Voucher, Review } from '@/types';
 
 export const CATEGORIES: Category[] = [
-  {
-    id: '1',
-    slug: 'dam-cong-so',
-    name: 'Đầm công sở',
-    count: 132,
-    image: 'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=400&h=500&fit=crop',
-  },
-  {
-    id: '2',
-    slug: 'ao-cong-so',
-    name: 'Áo công sở',
-    count: 98,
-    image: 'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=400&h=500&fit=crop',
-  },
-  {
-    id: '3',
-    slug: 'vest',
-    name: 'Vest',
-    count: 64,
-    image: 'https://images.unsplash.com/photo-1596783074918-c84cb06531ca?w=400&h=500&fit=crop',
-  },
-  {
-    id: '4',
-    slug: 'phu-kien',
-    name: 'Phụ kiện',
-    count: 156,
-    image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=400&h=500&fit=crop',
-  },
+  { id: '1', slug: 'dam-cong-so', name: 'Đầm công sở' },
+  { id: '2', slug: 'ao-cong-so', name: 'Áo công sở' },
+  { id: '3', slug: 'vest', name: 'Vest' },
+  { id: '4', slug: 'phu-kien', name: 'Phụ kiện' },
 ];
 
 export const PRODUCTS: Product[] = [
   {
     id: 'pdp-001',
-    sku: 'DNH-AUR-001',
+    slug: 'dam-midi-aurelie',
+    sku: 'TN-AUR-2603',
     title: 'Đầm midi Aurelie',
-    collection: 'Spring 2024 · Bộ sưu tập lụa',
+    categorySlug: 'dam-cong-so',
+    collection: 'Bộ sưu tập Thu 2026',
     price: 2680000,
-    originalPrice: 3350000,
+    originalPrice: 3200000,
     rating: 4.9,
-    reviews: 128,
+    reviews: 247,
     sold: 245,
     image: 'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=500&h=700&fit=crop',
     images: [
@@ -63,17 +41,18 @@ export const PRODUCTS: Product[] = [
       { size: 'XL', available: false },
     ],
     description: 'Đầm midi sang trọng được làm từ lụa tơ tằm cao cấp, phù hợp cho những dịp công sở hoặc dạo phố. Thiết kế cổ điển với những chi tiết tinh tế mang đặc trưng của thương hiệu Thiên Nga.',
-    material: 'Lụa tơ tằm 100%',
-    origin: 'Thiết kế tại Hà Nội, may tại Việt Nam',
-    lining: 'Lót cotton 100%',
-    fit: 'Form suông gọn gàng',
-    modelHeight: '167cm, size M',
+    material: '100% lụa Habotai · 19mm',
+    origin: 'Chế tác thủ công tại Hà Nội',
+    lining: 'Voan lụa cotton',
+    fit: 'Văn phòng · Sự kiện · Dạo phố',
+    modelHeight: '1m68 mặc size S',
     inStock: true,
     isSale: true,
     isNew: false,
   },
   {
     id: 'pdp-002',
+    slug: 'ao-so-mi-lua-solange',
     sku: 'AO-SLK-002',
     title: 'Áo sơ mi lụa Solange',
     collection: 'Spring 2024',
@@ -110,6 +89,7 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'pdp-003',
+    slug: 'vest-dao-pho-margot',
     sku: 'VES-BLZ-003',
     title: 'Vest dạo phố Margot',
     collection: 'Collection Chic',
@@ -143,6 +123,7 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'pdp-004',
+    slug: 'dam-lech-vai-provence',
     sku: 'DAM-DBL-004',
     title: 'Đầm lệch vai Provence',
     collection: 'Collection Chic',
@@ -175,6 +156,7 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'pdp-005',
+    slug: 'ao-khoac-len-emilie',
     sku: 'AO-KNT-005',
     title: 'Áo khoác len Emilie',
     collection: 'Winter 2023',
@@ -207,6 +189,7 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'pdp-006',
+    slug: 'dam-xoe-lua-vivienne',
     sku: 'DAM-SLK-006',
     title: 'Đầm xòe lụa Vivienne',
     collection: 'Spring 2024',
@@ -239,6 +222,7 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'pdp-007',
+    slug: 'blouse-cotton-amelie',
     sku: 'AO-BLZ-007',
     title: 'Blouse cotton trắng Amélie',
     collection: 'Essentials',
@@ -270,6 +254,7 @@ export const PRODUCTS: Product[] = [
   },
   {
     id: 'pdp-008',
+    slug: 'dam-pleats-ophelie',
     sku: 'DAM-PLT-008',
     title: 'Đầm pleats tay lỡ Ophélie',
     collection: 'Collection Chic',
@@ -302,6 +287,18 @@ export const PRODUCTS: Product[] = [
 ];
 
 export const VOUCHERS: Voucher[] = [
+  {
+    id: 'v0',
+    code: 'THUMOI200',
+    description: 'Giảm 200.000đ cho khách hàng mới',
+    discount: 200_000,
+    discountType: 'fixed',
+    minPurchase: 1_500_000,
+    maxUses: 5000,
+    usedCount: 891,
+    expiresAt: new Date('2026-12-31'),
+    isActive: true,
+  },
   {
     id: 'v1',
     code: 'NEWCUSTOMER20',
@@ -380,11 +377,43 @@ export const REVIEWS: Review[] = [
     helpful: 12,
     date: new Date('2024-05-05'),
   },
+  {
+    id: 'r4',
+    productId: 'pdp-001',
+    author: 'Linh Đan',
+    rating: 5,
+    title: 'Hoàn hảo cho công sở',
+    content:
+      'Đầm ôm form vừa vặn, màu nâu hạt dẻ sang trọng. Mặc cả ngày vẫn thoải mái, nhận nhiều lời khen tại văn phòng.',
+    size: 'M',
+    color: 'Nâu hạt dẻ',
+    verified: true,
+    helpful: 31,
+    date: new Date('2024-04-22'),
+  },
+  {
+    id: 'r5',
+    productId: 'pdp-001',
+    author: 'Phương Anh',
+    rating: 5,
+    title: 'Chất lụa mềm, đường may tinh xảo',
+    content:
+      'Lần đầu mua Thiên Nga và rất ấn tượng. Đóng gói cẩn thận, giao nhanh. Size S vừa với mình 1m60.',
+    size: 'S',
+    color: 'Đen',
+    verified: true,
+    helpful: 19,
+    date: new Date('2024-04-18'),
+  },
 ];
 
 // Helper to get product by ID
 export function getProductById(id: string): Product | undefined {
   return PRODUCTS.find((p) => p.id === id);
+}
+
+export function getProductBySlug(slug: string): Product | undefined {
+  return PRODUCTS.find((p) => p.slug === slug || p.id === slug);
 }
 
 // Helper to get products by category
