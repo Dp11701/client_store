@@ -2,7 +2,7 @@
 
 ## Cấu hình
 
-1. Copy `.env.example` → `.env` và điền `MONGODB_URI` (không commit `.env`).
+1. Tạo `backend/.env` theo `env.sample.md` ở repo root (không commit `.env`).
 2. URI nên có tên database: `...mongodb.net/thiennga?retryWrites=true&w=majority`
 
 ### Lỗi `MongooseServerSelectionError` / IP whitelist (Atlas)

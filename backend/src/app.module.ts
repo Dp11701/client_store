@@ -19,7 +19,7 @@ import { HealthController } from './health.controller';
         const uri = config.get<string>('MONGODB_URI')?.trim();
         if (!uri) {
           throw new Error(
-            'MONGODB_URI is missing. Copy backend/.env.example → backend/.env and set a valid connection string.'
+            'MONGODB_URI is missing. Create backend/.env (see env.sample.md) and set a valid connection string.'
           );
         }
         return {

@@ -13,7 +13,7 @@ export type UploadFolder = 'products' | 'categories' | 'misc';
 const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
 const DEFAULT_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
-/** Giá trị mẫu trong AWS docs / .env.example — không gọi S3 với key này */
+/** Giá trị mẫu trong AWS docs — không gọi S3 với key này */
 const PLACEHOLDER_ACCESS_KEY_IDS = new Set(['AKIAIOSFODNN7EXAMPLE']);
 
 @Injectable()
