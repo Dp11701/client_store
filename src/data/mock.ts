@@ -1,10 +1,30 @@
 import { Product, Category, Voucher, Review } from '@/types';
 
 export const CATEGORIES: Category[] = [
-  { id: '1', slug: 'dam-cong-so', name: 'Đầm công sở' },
-  { id: '2', slug: 'ao-cong-so', name: 'Áo công sở' },
-  { id: '3', slug: 'vest', name: 'Vest' },
-  { id: '4', slug: 'phu-kien', name: 'Phụ kiện' },
+  {
+    id: '1',
+    slug: 'dam-cong-so',
+    name: 'Đầm công sở',
+    image: 'https://images.unsplash.com/photo-1567401893414-76b7b1e5a7a5?w=800&h=1067&fit=crop&q=80',
+  },
+  {
+    id: '2',
+    slug: 'ao-cong-so',
+    name: 'Áo công sở',
+    image: 'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=800&h=1067&fit=crop&q=80',
+  },
+  {
+    id: '3',
+    slug: 'vest',
+    name: 'Vest',
+    image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=800&h=1067&fit=crop&q=80',
+  },
+  {
+    id: '4',
+    slug: 'phu-kien',
+    name: 'Phụ kiện',
+    image: 'https://images.unsplash.com/photo-1611601322175-ef8ec8c85f01?w=800&h=1067&fit=crop&q=80',
+  },
 ];
 
 export const PRODUCTS: Product[] = [

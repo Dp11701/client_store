@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { buttonVariants } from '@/components/ui/Button';
 import ProductCard from '@/components/common/ProductCard';
+import CategoryCard from '@/components/common/CategoryCard';
 import { Countdown } from '@/components/ui/Countdown';
 import type { Category, Product } from '@/types';
 import { cn } from '@/lib/utils';
@@ -24,7 +25,7 @@ const HERO_SLIDES = [
       'https://images.unsplash.com/photo-1509631179647-0177331693ae?w=1920&h=1080&fit=crop&q=80',
     eyebrow: 'LOOKBOOK · TẬP 12',
     title: 'Tinh tế như những buổi chiều Paris',
-    subtitle: 'Chế tác thủ công tại Hà Nội, tinh thần của Sài Gòn.',
+    subtitle: 'Chế tác thủ công tại Hà Nội, tinh tế như những buổi chiều Paris.',
   },
   {
     image:
@@ -45,13 +46,22 @@ const HERO_SLIDES = [
 const NEW_IN_TABS = ['Tất cả', 'Áo', 'Đầm', 'Vest', 'Phụ kiện'] as const;
 type NewInTab = (typeof NEW_IN_TABS)[number];
 
-const TAB_CATEGORY_SLUG: Record<NewInTab, string> = {
-  'Tất cả': 'dam-cong-so',
+const TAB_CATEGORY_SLUG: Record<Exclude<NewInTab, 'Tất cả'>, string> = {
   'Áo': 'ao-cong-so',
   'Đầm': 'dam-cong-so',
   Vest: 'vest',
   'Phụ kiện': 'phu-kien',
 };
+
+const SEARCH_HREF = {
+  new: '/tim-kiem?tag=Mới+về',
+  sale: '/tim-kiem?tag=Sale',
+} as const;
+
+function newInViewAllHref(tab: NewInTab): string {
+  if (tab === 'Tất cả') return SEARCH_HREF.new;
+  return `/danh-muc/${TAB_CATEGORY_SLUG[tab]}?new=1`;
+}
 
 function filterNewByTab(products: Product[], tab: NewInTab) {
   if (tab === 'Tất cả') return products;
@@ -117,7 +127,7 @@ export default function HomePageClient({
 
   const flashSalePreview = useMemo(() => saleProducts.slice(0, 4), [saleProducts]);
   const saleDiscountPct = maxSaleDiscount(saleProducts);
-  const newInCategoryHref = `/danh-muc/${TAB_CATEGORY_SLUG[activeTab]}`;
+  const newInViewAllLink = newInViewAllHref(activeTab);
   const catalogEmpty = categories.length === 0 && allProducts.length === 0;
 
   return (
@@ -175,7 +185,7 @@ export default function HomePageClient({
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
-              href="/danh-muc/dam-cong-so"
+              href="/danh-muc"
               className={buttonVariants({ variant: 'primary', size: 'lg' })}
             >
               Khám phá ngay
@@ -233,7 +243,7 @@ export default function HomePageClient({
           <div className="flex items-center gap-8 flex-wrap">
             <Countdown endDate={FLASH_SALE_END} />
             <Link
-              href="/danh-muc/dam-cong-so?sale=1"
+              href={SEARCH_HREF.sale}
               className={cn(
                 buttonVariants({ variant: 'primary', size: 'md' }),
                 '!bg-[var(--tn-accent)] !text-[var(--tn-fg-1)] hover:!opacity-90'
@@ -265,19 +275,8 @@ export default function HomePageClient({
           <p className="text-center text-[var(--tn-fg-3)] py-8">Chưa có danh mục từ API.</p>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/danh-muc/${cat.slug}`}
-                aria-label={cat.name}
-                className="group flex aspect-[3/4] items-center justify-center border border-[var(--tn-border)]
-                           bg-[var(--tn-accent-soft)] px-4 transition-colors duration-fast
-                           hover:border-[var(--tn-fg-1)] hover:bg-[var(--tn-bg-surface)]"
-              >
-                <h3 className="font-display italic text-[22px] text-[var(--tn-fg-1)] leading-tight text-center">
-                  {cat.name}
-                </h3>
-              </Link>
+            {categories.map((cat, i) => (
+              <CategoryCard key={cat.id} category={cat} priority={i < 2} />
             ))}
           </div>
         )}
@@ -323,7 +322,7 @@ export default function HomePageClient({
         )}
         <div className="text-center mt-10">
           <Link
-            href={newInCategoryHref}
+            href={newInViewAllLink}
             className={buttonVariants({ variant: 'outline', size: 'md' })}
           >
             Xem tất cả hàng mới
@@ -331,34 +330,6 @@ export default function HomePageClient({
         </div>
       </section>
 
-      {/* 5. Editorial */}
-      <section
-        id="lookbook"
-        className="px-6 md:px-12 py-16 md:py-20 max-w-[1440px] mx-auto scroll-mt-20 md:scroll-mt-24"
-      >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16 items-center">
-          <div>
-            <p className="text-eyebrow text-[var(--tn-primary)] mb-4">LOOKBOOK · TẬP 12</p>
-            <h2 className="font-display italic text-[40px] text-[var(--tn-fg-1)] leading-tight mb-6">
-              Sài Gòn lúc bình minh
-            </h2>
-            <p className="text-[18px] text-[var(--tn-fg-2)] leading-relaxed mb-8">
-              Hành trình khám phá phong cách công sở hiện đại qua lời kể của các nữ chuyên viên
-              tài năng từ thủ đô. Sang trọng — tinh tế — ấm áp.
-            </p>
-            <p className="text-[13px] text-[var(--tn-fg-3)] italic">Video lookbook sắp ra mắt.</p>
-          </div>
-          <div className="relative aspect-[3/4] bg-[var(--tn-accent-soft)] overflow-hidden">
-            <Image
-              src="https://images.unsplash.com/photo-1509631179647-0177331693ae?w=600&h=800&fit=crop&q=80"
-              alt="Lookbook Thiên Nga Tập 12 — Sài Gòn lúc bình minh"
-              fill
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover"
-            />
-          </div>
-        </div>
-      </section>
 
       {/* 6. Bestsellers */}
       <section className="px-6 md:px-12 py-16 md:py-20 max-w-[1440px] mx-auto">
@@ -387,7 +358,7 @@ export default function HomePageClient({
           </div>
           <blockquote className="font-display italic text-[28px] md:text-[36px] text-white leading-[1.3] mb-8">
             &ldquo;Thiên Nga đã định nghĩa lại trang phục công sở cho phụ nữ Việt Nam — với sự
-            tinh tế của Paris và tinh thần của Sài Gòn.&rdquo;
+            tinh tế như những buổi chiều thu Hà Nội.&rdquo;
           </blockquote>
           <p className="text-[13px] text-white/60 mb-10 uppercase tracking-[0.18em]">
             — ELLE Việt Nam

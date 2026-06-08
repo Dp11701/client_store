@@ -120,3 +120,40 @@ export async function createOrder(
 export async function getOrderStatus(orderCode: number): Promise<OrderStatusResponse | null> {
   return apiFetch(`/orders/${orderCode}/status`);
 }
+
+// ── Newsletter ────────────────────────────────────────────────────────────────
+
+export type SubscribeNewsletterResult =
+  | { ok: true; emailSent: boolean; mailConfigured?: boolean; mailMessage?: string }
+  | { ok: false; message: string };
+
+export async function subscribeNewsletter(email: string): Promise<SubscribeNewsletterResult> {
+  try {
+    const res = await fetch(`${API_BASE}/newsletter/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email.trim() }),
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      emailSent?: boolean;
+      mailConfigured?: boolean;
+      mailMessage?: string;
+      message?: string | string[];
+    };
+
+    if (!res.ok) {
+      const msg = Array.isArray(data.message) ? data.message[0] : data.message;
+      return { ok: false, message: msg ?? 'Không thể đăng ký. Vui lòng thử lại.' };
+    }
+
+    return {
+      ok: true,
+      emailSent: data.emailSent ?? false,
+      mailConfigured: data.mailConfigured,
+      mailMessage: data.mailMessage,
+    };
+  } catch {
+    return { ok: false, message: 'Không kết nối được máy chủ. Vui lòng thử lại sau.' };
+  }
+}

@@ -18,6 +18,8 @@ export interface CategoryPageClientProps {
   category: Category | null;
   products: Product[];
   facets: CategoryFacets;
+  initialFilterSale?: boolean;
+  initialFilterNew?: boolean;
 }
 
 type ViewMode = 'grid' | 'list';
@@ -202,6 +204,8 @@ export default function CategoryPageClient({
   category,
   products: catalog,
   facets,
+  initialFilterSale = false,
+  initialFilterNew = false,
 }: Readonly<CategoryPageClientProps>) {
   const categoryTitle = category?.name ?? slug.replace(/-/g, ' ');
   const categoryCount = facets.total;
@@ -210,8 +214,8 @@ export default function CategoryPageClient({
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [priceRangeIdx, setPriceRangeIdx] = useState(0);
-  const [filterSale, setFilterSale] = useState(false);
-  const [filterNew, setFilterNew] = useState(false);
+  const [filterSale, setFilterSale] = useState(initialFilterSale);
+  const [filterNew, setFilterNew] = useState(initialFilterNew);
   const [filterInStock, setFilterInStock] = useState(false);
 
   // UI state

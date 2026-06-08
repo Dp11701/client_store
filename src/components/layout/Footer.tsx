@@ -2,8 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
+import { subscribeNewsletter } from '@/lib/api';
+import { cn } from '@/lib/utils';
 
 // ── Footer nav columns ───────────────────────────────────────────────────────
 const NAV_COLUMNS = [
@@ -82,18 +82,47 @@ const SOCIALS = [
   },
 ] as const;
 
+function isMailWarningMessage(message: string) {
+  return (
+    message.includes('chưa gửi') ||
+    message.includes('mẫu') ||
+    message.includes('MAIL_') ||
+    message.includes('App Password') ||
+    message.includes('thất bại')
+  );
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 const Footer: React.FC = () => {
   const [email, setEmail] = React.useState('');
-  const [subscribed, setSubscribed] = React.useState(false);
+  const [status, setStatus] = React.useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [message, setMessage] = React.useState('');
 
-  const handleSubscribe = (e: React.FormEvent<HTMLFormElement>) => {
+  async function handleSubscribe(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (email.trim()) {
-      setSubscribed(true);
-      setEmail('');
+    const trimmed = email.trim();
+    if (!trimmed) return;
+
+    setStatus('loading');
+    setMessage('');
+
+    const result = await subscribeNewsletter(trimmed);
+
+    if (!result.ok) {
+      setStatus('error');
+      setMessage(result.message);
+      return;
     }
-  };
+
+    setStatus('success');
+    setEmail('');
+    setMessage(
+      result.emailSent
+        ? 'Chúng tôi đã gửi email chào mừng kèm hàng mới & ưu đãi đến hộp thư của bạn. Nếu không thấy, hãy kiểm tra mục Spam.'
+        : result.mailMessage ??
+            'Đăng ký đã ghi nhận nhưng chưa gửi được email. Vui lòng thử lại sau.'
+    );
+  }
 
   return (
     <footer className="bg-[var(--tn-fg-1)] text-white">
@@ -101,7 +130,7 @@ const Footer: React.FC = () => {
       {/* ── Newsletter section ─────────────────────────────────────────── */}
       <div className="bg-[var(--tn-bg-page)] text-[var(--tn-fg-1)] py-16 px-6 md:px-12">
         <div className="max-w-xl mx-auto text-center">
-          <p className="text-eyebrow text-[var(--tn-fg-2)] mb-4">MAISON LETTER</p>
+          <p className="text-eyebrow text-[var(--tn-fg-2)] mb-4">Thiên Nga Store</p>
           <h2 className="font-display italic text-[40px] text-[var(--tn-fg-1)] leading-tight mb-4">
             Không bao giờ bỏ lỡ cơ hội
           </h2>
@@ -110,27 +139,86 @@ const Footer: React.FC = () => {
             những câu chuyện từ phía sau sân khấu thời trang.
           </p>
 
-          {subscribed ? (
-            <p className="text-[var(--tn-success)] font-medium text-[15px]">
-              ✓ Cảm ơn bạn đã đăng ký! Chúng tôi sẽ liên lạc sớm.
-            </p>
-          ) : (
-            <form
-              onSubmit={handleSubscribe}
-              className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto"
+          {status === 'success' ? (
+            <div
+              className={cn(
+                'max-w-md mx-auto rounded-sm border px-5 py-4',
+                isMailWarningMessage(message)
+                  ? 'border-amber-300/50 bg-amber-50'
+                  : 'border-[var(--tn-success)]/30 bg-[var(--tn-success)]/5'
+              )}
             >
-              <Input
-                type="email"
-                placeholder="Email của bạn"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                aria-label="Địa chỉ email"
-                className="flex-1 min-h-[44px]"
-              />
-              <Button type="submit" variant="primary" className="min-h-[44px] sm:px-8">
-                Đăng ký
-              </Button>
+              <p
+                className={cn(
+                  'font-medium text-[15px] mb-1',
+                  isMailWarningMessage(message) ? 'text-amber-900' : 'text-[var(--tn-success)]'
+                )}
+              >
+                {isMailWarningMessage(message)
+                  ? '⚠ Đăng ký ghi nhận — email chưa gửi'
+                  : '✓ Chào mừng đến Maison Letter'}
+              </p>
+              <p className="text-[14px] text-[var(--tn-fg-2)] leading-relaxed">{message}</p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubscribe} className="max-w-lg mx-auto">
+              <div
+                className={cn(
+                  'flex flex-col sm:flex-row sm:items-stretch gap-2 sm:gap-0',
+                  'rounded-button border bg-white shadow-sm overflow-hidden',
+                  'transition-colors duration-fast',
+                  status === 'error'
+                    ? 'border-[var(--tn-danger)]'
+                    : 'border-[var(--tn-border-strong)] focus-within:border-[var(--tn-fg-1)]'
+                )}
+              >
+                <input
+                  type="email"
+                  placeholder="Email của bạn"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (status === 'error') setStatus('idle');
+                  }}
+                  required
+                  disabled={status === 'loading'}
+                  aria-label="Địa chỉ email"
+                  aria-invalid={status === 'error'}
+                  className={cn(
+                    'flex-1 min-w-0 h-12 sm:h-[52px] px-4 sm:px-5',
+                    'font-body text-[15px] text-[var(--tn-fg-1)] bg-transparent',
+                    'placeholder:text-[var(--tn-fg-3)]',
+                    'outline-none border-0',
+                    'disabled:opacity-60'
+                  )}
+                />
+                <button
+                  type="submit"
+                  disabled={status === 'loading'}
+                  className={cn(
+                    'h-12 sm:h-[52px] shrink-0 whitespace-nowrap',
+                    'px-6 sm:px-8',
+                    'bg-[var(--tn-primary)] text-white',
+                    'font-body text-[13px] font-medium tracking-[0.06em]',
+                    'transition-colors duration-fast',
+                    'hover:bg-[var(--tn-primary-hover)] active:bg-[var(--tn-primary-press)]',
+                    'disabled:opacity-60 disabled:cursor-not-allowed',
+                    'sm:border-l sm:border-[var(--tn-border-strong)]'
+                  )}
+                >
+                  {status === 'loading' ? 'Đang gửi…' : 'Đăng ký'}
+                </button>
+              </div>
+
+              {status === 'error' && message ? (
+                <p className="mt-3 text-[13px] text-[var(--tn-danger)]" role="alert">
+                  {message}
+                </p>
+              ) : (
+                <p className="mt-3 text-[12px] text-[var(--tn-fg-3)] leading-relaxed">
+                  Nhận ngay email giới thiệu hàng mới &amp; ưu đãi sale. Không spam, hủy bất cứ lúc nào.
+                </p>
+              )}
             </form>
           )}
         </div>

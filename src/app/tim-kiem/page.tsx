@@ -89,6 +89,8 @@ function SearchContent() {
       if ((FILTER_TAGS as readonly string[]).includes(tag)) {
         setActiveTag(tag);
       }
+    } else {
+      setActiveTag('Tất cả');
     }
   }, [searchParams]);
 
@@ -103,6 +105,21 @@ function SearchContent() {
     if (q) params.set('q', q); else params.delete('q');
     router.replace(`/tim-kiem?${params.toString()}`, { scroll: false });
   }
+
+  function selectTag(tag: string) {
+    setActiveTag(tag);
+    const params = new URLSearchParams(searchParams.toString());
+    if (tag === 'Tất cả') params.delete('tag');
+    else params.set('tag', tag);
+    router.replace(`/tim-kiem?${params.toString()}`, { scroll: false });
+  }
+
+  const headerTitle =
+    query.trim()
+      ? 'Kết quả tìm kiếm'
+      : activeTag !== 'Tất cả'
+        ? activeTag
+        : 'Khám phá bộ sưu tập';
 
   // ── Filtered + sorted results ──
   const results = useMemo(() => {
@@ -156,113 +173,171 @@ function SearchContent() {
     <div className="min-h-screen bg-[var(--tn-bg-page)] pb-20 md:pb-0">
 
       {/* ── Search header ─────────────────────────────────────────────────── */}
-      <div className="bg-[var(--tn-bg-surface)] border-b border-[var(--tn-border)] px-4 md:px-12 pt-8 pb-4">
-        <div className="max-w-2xl mx-auto">
-          {/* Eyebrow */}
+      <div className="border-b border-[var(--tn-border)] px-6 md:px-12 pt-10 pb-8 md:pb-10">
+        <div className="max-w-3xl mx-auto">
           <p className="text-eyebrow text-[var(--tn-fg-2)] mb-3">TÌM KIẾM</p>
+          <h1 className="font-display italic text-[32px] md:text-[40px] text-[var(--tn-fg-1)] leading-tight mb-6 md:mb-8">
+            {headerTitle}
+          </h1>
 
-          {/* Big search input */}
           <div className="relative">
             <form
-              onSubmit={(e) => { e.preventDefault(); submitSearch(inputValue); setShowSuggest(false); }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                submitSearch(inputValue);
+                setShowSuggest(false);
+              }}
               role="search"
             >
-              <div className="flex items-center border border-[var(--tn-border-strong)]
-                              focus-within:border-[var(--tn-fg-1)] transition-colors">
-                <svg
-                  className="w-5 h-5 ml-4 text-[var(--tn-fg-3)] flex-shrink-0"
-                  fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                    d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                </svg>
-                <input
-                  ref={inputRef}
-                  type="search"
-                  value={inputValue}
-                  onChange={(e) => { setInputValue(e.target.value); setShowSuggest(true); }}
-                  onBlur={() => setTimeout(() => setShowSuggest(false), 150)}
-                  onFocus={() => setShowSuggest(true)}
-                  placeholder="Tìm đầm, áo, vest…"
-                  aria-label="Tìm kiếm sản phẩm"
-                  className="flex-1 bg-transparent font-display italic text-[22px] md:text-[28px]
-                             px-4 py-4 text-[var(--tn-fg-1)] placeholder:text-[var(--tn-fg-3)]/50
-                             outline-none"
-                />
-                {inputValue && (
-                  <button
-                    type="button"
-                    onClick={() => { setInputValue(''); submitSearch(''); inputRef.current?.focus(); }}
-                    className="mr-2 p-2 text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] transition-colors"
-                    aria-label="Xoá"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                  </button>
+              <div
+                className={cn(
+                  'flex flex-col sm:flex-row sm:items-stretch gap-2 sm:gap-0',
+                  'rounded-button border bg-white shadow-sm overflow-hidden',
+                  'transition-colors duration-fast focus-within:border-[var(--tn-fg-1)]',
+                  'border-[var(--tn-border-strong)]'
                 )}
+              >
+                <div className="flex flex-1 items-center min-w-0">
+                  <svg
+                    className="w-[18px] h-[18px] ml-4 shrink-0 text-[var(--tn-fg-3)]"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+                    />
+                  </svg>
+                  <input
+                    ref={inputRef}
+                    type="search"
+                    value={inputValue}
+                    onChange={(e) => {
+                      setInputValue(e.target.value);
+                      setShowSuggest(true);
+                    }}
+                    onBlur={() => setTimeout(() => setShowSuggest(false), 150)}
+                    onFocus={() => setShowSuggest(true)}
+                    placeholder="Tìm đầm, áo, vest, phụ kiện…"
+                    aria-label="Tìm kiếm sản phẩm"
+                    className={cn(
+                      'flex-1 min-w-0 h-12 sm:h-[52px] px-3 sm:px-4',
+                      'font-body text-[15px] text-[var(--tn-fg-1)] bg-transparent',
+                      'placeholder:text-[var(--tn-fg-3)]',
+                      'outline-none border-0'
+                    )}
+                  />
+                  {inputValue ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInputValue('');
+                        submitSearch('');
+                        inputRef.current?.focus();
+                      }}
+                      className="mr-2 p-2 text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] transition-colors shrink-0"
+                      aria-label="Xoá"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  ) : null}
+                </div>
                 <button
                   type="submit"
-                  className="h-full px-5 py-4 bg-[var(--tn-fg-1)] text-white
-                             text-[11px] font-medium uppercase tracking-[0.16em] font-body
-                             flex-shrink-0 hover:opacity-90 transition-opacity"
+                  className={cn(
+                    'h-12 sm:h-[52px] shrink-0 whitespace-nowrap',
+                    'px-6 sm:px-8',
+                    'bg-[var(--tn-primary)] text-white',
+                    'font-body text-[13px] font-medium tracking-[0.06em]',
+                    'transition-colors duration-fast',
+                    'hover:bg-[var(--tn-primary-hover)] active:bg-[var(--tn-primary-press)]',
+                    'sm:border-l sm:border-[var(--tn-border-strong)]'
+                  )}
                 >
-                  Tìm
+                  Tìm kiếm
                 </button>
               </div>
             </form>
 
-            {/* Suggestions dropdown */}
-            {showSuggest && suggestions.length > 0 && (
+            {showSuggest && suggestions.length > 0 ? (
               <div
-                className="absolute top-full left-0 right-0 z-50
-                           bg-[var(--tn-bg-surface)] border border-[var(--tn-border-strong)] border-t-0
-                           shadow-sm"
+                className="absolute top-full left-0 right-0 z-50 mt-1
+                           bg-white border border-[var(--tn-border-strong)] rounded-button
+                           shadow-md overflow-hidden"
               >
                 {suggestions.map((p) => (
                   <button
                     key={p.id}
-                    onMouseDown={() => { setInputValue(p.title); submitSearch(p.title); setShowSuggest(false); }}
+                    type="button"
+                    onMouseDown={() => {
+                      setInputValue(p.title);
+                      submitSearch(p.title);
+                      setShowSuggest(false);
+                    }}
                     className="w-full text-left px-4 py-3 flex items-center gap-3
                                hover:bg-[var(--tn-accent-soft)] transition-colors"
                   >
-                    <svg className="w-4 h-4 text-[var(--tn-fg-3)] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                        d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                    <svg
+                      className="w-4 h-4 text-[var(--tn-fg-3)] shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.5}
+                        d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+                      />
                     </svg>
-                    <span className="text-[14px] text-[var(--tn-fg-1)] font-body">
+                    <span className="text-[14px] text-[var(--tn-fg-1)] font-body truncate">
                       {highlight(p.title, inputValue)}
                     </span>
-                    <span className="ml-auto text-[12px] text-[var(--tn-fg-3)] font-body">{p.collection}</span>
+                    <span className="ml-auto text-[12px] text-[var(--tn-fg-3)] font-body shrink-0 hidden sm:inline">
+                      {p.collection}
+                    </span>
                   </button>
                 ))}
               </div>
-            )}
+            ) : null}
           </div>
-        </div>
 
-        {/* ── Tag pills ── */}
-        <div className="max-w-2xl mx-auto mt-4 flex gap-2 flex-wrap">
-          {FILTER_TAGS.map((tag) => (
-            <button
-              key={tag}
-              onClick={() => setActiveTag(tag)}
-              className={cn(
-                'px-3 py-1.5 text-[11px] font-medium font-body uppercase tracking-[0.1em]',
-                'border transition-all duration-fast rounded-button',
-                activeTag === tag
-                  ? 'bg-[var(--tn-fg-1)] text-white border-[var(--tn-fg-1)]'
-                  : 'border-[var(--tn-border-strong)] text-[var(--tn-fg-2)] hover:border-[var(--tn-fg-1)] hover:text-[var(--tn-fg-1)]'
-              )}
-            >
-              {tag}
-            </button>
-          ))}
+          <div
+            className="mt-6 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1"
+            role="tablist"
+            aria-label="Lọc nhanh"
+          >
+            {FILTER_TAGS.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                role="tab"
+                aria-selected={activeTag === tag}
+                onClick={() => selectTag(tag)}
+                className={cn(
+                  'shrink-0 px-4 py-2 text-[12px] font-medium font-body tracking-[0.04em]',
+                  'border rounded-button transition-colors duration-fast',
+                  activeTag === tag
+                    ? 'bg-[var(--tn-fg-1)] text-white border-[var(--tn-fg-1)]'
+                    : 'bg-white border-[var(--tn-border-strong)] text-[var(--tn-fg-2)] hover:border-[var(--tn-fg-1)] hover:text-[var(--tn-fg-1)]'
+                )}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* ── Results area ─────────────────────────────────────────────────── */}
-      <div className="max-w-[1440px] mx-auto px-4 md:px-12 py-8">
+      <div className="max-w-[1440px] mx-auto px-6 md:px-12 py-8 md:py-10">
 
         {/* Toolbar: count + filters */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
@@ -273,6 +348,10 @@ function SearchContent() {
                   ? <>{results.length} kết quả cho &ldquo;<em>{query}</em>&rdquo;</>
                   : <>Không có kết quả cho &ldquo;<em>{query}</em>&rdquo;</>
                 }
+              </p>
+            ) : activeTag !== 'Tất cả' ? (
+              <p className="font-display italic text-[22px] text-[var(--tn-fg-1)]">
+                {results.length} sản phẩm · {activeTag}
               </p>
             ) : (
               <p className="font-display italic text-[22px] text-[var(--tn-fg-1)]">

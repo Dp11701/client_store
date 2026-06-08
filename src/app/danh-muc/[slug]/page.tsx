@@ -5,10 +5,15 @@ import { normalizeProduct } from '@/lib/product';
 
 export default async function CategoryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug } = await params;
+  const sp = await searchParams;
+  const initialFilterSale = sp.sale === '1';
+  const initialFilterNew = sp.new === '1';
 
   const [category, facets, productsRaw] = await Promise.all([
     fetchCategoryBySlug(slug),
@@ -29,6 +34,8 @@ export default async function CategoryPage({
       slug={slug}
       category={category}
       products={products}
+      initialFilterSale={initialFilterSale}
+      initialFilterNew={initialFilterNew}
       facets={
         facets ?? {
           category: slug,
