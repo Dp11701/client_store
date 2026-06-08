@@ -6,15 +6,10 @@ import {
   makeCartLineId,
   type CartOrderSummary,
 } from '@/lib/cart-utils';
-import { fetchVoucherByCode } from '@/lib/api';
+import { validateVoucher } from '@/lib/api';
+import { waitGuestSession } from '@/lib/wait-guest-session';
 import type { Voucher } from '@/types';
 import { isProductInStock, resolveCartVariant } from '@/lib/cart-variants';
-import { formatVND } from '@/lib/utils';
-
-function formatMinPurchase(amount: number) {
-  return formatVND(amount);
-}
-
 const MAX_QTY = 99;
 
 export interface CartToast {
@@ -47,6 +42,8 @@ interface CartStore {
   updateQuantity: (id: string, quantity: number) => void;
   setGiftWrap: (enabled: boolean) => void;
   applyVoucher: (code: string) => Promise<ApplyVoucherResult>;
+  /** Kiểm tra lại mã đã lưu (hết hạn, đã dùng, đơn tối thiểu). */
+  syncVoucher: () => Promise<ApplyVoucherResult>;
   hydrateVoucher: () => Promise<void>;
   clearVoucher: () => void;
   clearCart: () => void;
@@ -144,29 +141,47 @@ export const useCartStore = create<CartStore>()(
 
       setGiftWrap: (enabled) => set({ giftWrap: enabled }),
 
+      syncVoucher: async () => {
+        const { appliedVoucher, items } = get();
+        if (!appliedVoucher) return { ok: true };
+
+        const hasSession = await waitGuestSession();
+        if (!hasSession) {
+          return { ok: false, error: 'Chưa sẵn sàng phiên khách. Vui lòng thử lại.' };
+        }
+
+        const summary = buildOrderSummary(items, null);
+        const result = await validateVoucher(appliedVoucher, summary.subtotal);
+        if (result.ok) {
+          set({ appliedVoucherData: result.voucher });
+          return { ok: true };
+        }
+
+        set({ appliedVoucher: null, appliedVoucherData: null });
+        return { ok: false, error: result.error };
+      },
+
       applyVoucher: async (code) => {
         const trimmed = code.trim();
         if (!trimmed) {
           return { ok: false, error: 'empty' };
         }
 
-        const voucher = await fetchVoucherByCode(trimmed);
-        if (!voucher || !voucher.isActive) {
-          set({ toast: { message: 'Mã giảm giá không hợp lệ hoặc đã hết hạn', variant: 'error' } });
-          return { ok: false, error: 'invalid' };
+        const hasSession = await waitGuestSession();
+        if (!hasSession) {
+          const msg = 'Đang khởi tạo phiên. Vui lòng thử lại sau giây lát.';
+          set({ toast: { message: msg, variant: 'error' } });
+          return { ok: false, error: msg };
         }
 
         const summary = buildOrderSummary(get().items, null);
-        if (voucher.minPurchase && summary.subtotal < voucher.minPurchase) {
-          set({
-            toast: {
-              message: `Đơn tối thiểu ${formatMinPurchase(voucher.minPurchase)} để dùng mã này`,
-              variant: 'error',
-            },
-          });
-          return { ok: false, error: 'min_purchase' };
+        const result = await validateVoucher(trimmed, summary.subtotal);
+        if (!result.ok) {
+          set({ toast: { message: result.error, variant: 'error' } });
+          return { ok: false, error: result.error };
         }
 
+        const { voucher } = result;
         set({
           appliedVoucher: voucher.code,
           appliedVoucherData: voucher,
@@ -176,14 +191,7 @@ export const useCartStore = create<CartStore>()(
       },
 
       hydrateVoucher: async () => {
-        const { appliedVoucher, appliedVoucherData } = get();
-        if (!appliedVoucher || appliedVoucherData) return;
-        const voucher = await fetchVoucherByCode(appliedVoucher);
-        if (voucher?.isActive) {
-          set({ appliedVoucherData: voucher });
-        } else {
-          set({ appliedVoucher: null, appliedVoucherData: null });
-        }
+        await get().syncVoucher();
       },
 
       clearVoucher: () => set({ appliedVoucher: null, appliedVoucherData: null }),

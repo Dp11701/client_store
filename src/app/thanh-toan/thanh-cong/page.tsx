@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ClearPendingOrderOnSuccess from '@/components/checkout/ClearPendingOrderOnSuccess';
 
 interface Props {
   searchParams: Promise<Record<string, string | undefined>>;
@@ -9,6 +10,8 @@ export default async function Page({ searchParams }: Props) {
   const displayCode = code ? `TNG-${code.slice(-6)}` : '—';
 
   return (
+    <>
+      <ClearPendingOrderOnSuccess />
     <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 py-20">
       <div className="w-16 h-16 rounded-full bg-[var(--tn-success)] flex items-center justify-center mb-6">
         <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
@@ -41,5 +44,6 @@ export default async function Page({ searchParams }: Props) {
         </Link>
       </div>
     </div>
+    </>
   );
 }

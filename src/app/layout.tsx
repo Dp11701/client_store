@@ -7,6 +7,8 @@ import Footer from '@/components/layout/Footer';
 import MobileBottomNav from '@/components/layout/MobileBottomNav';
 import CartToast from '@/components/cart/CartToast';
 import CartHydrator from '@/components/cart/CartHydrator';
+import VoucherSync from '@/components/cart/VoucherSync';
+import GuestAuthHydrator from '@/components/auth/GuestAuthHydrator';
 import SkipToContent from '@/components/layout/SkipToContent';
 import ScrollToTop from '@/components/layout/ScrollToTop';
 
@@ -56,6 +58,8 @@ export default async function RootLayout({
       <body className="min-h-screen flex flex-col bg-[var(--tn-bg-page)] text-[var(--tn-fg-1)] font-body">
         <SkipToContent />
         <CartHydrator />
+        <GuestAuthHydrator />
+        <VoucherSync />
         <Header categories={categories} />
         <CartToast />
         <main id="main-content" className="flex-1 pb-14 md:pb-0 outline-none overflow-x-clip max-w-full">

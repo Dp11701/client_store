@@ -10,6 +10,14 @@ import { useCartStore } from '@/store/cart';
 import { useCartHydrated } from '@/hooks/useCartHydrated';
 import { formatVND, cn } from '@/lib/utils';
 import { createOrder, getOrderStatus, type CreateOrderPayload } from '@/lib/api';
+import {
+  clearPendingOrderCache,
+  getPendingOrderCache,
+  isPendingOrderFresh,
+  setPendingOrderCache,
+} from '@/lib/pending-order';
+import { waitGuestSession } from '@/lib/wait-guest-session';
+import { useAuthStore } from '@/store/auth';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const FREE_SHIP_THRESHOLD = 1_500_000;
@@ -95,6 +103,9 @@ export default function CheckoutPage() {
   const router  = useRouter();
   const cart    = useCartStore();
   const cartHydrated = useCartHydrated();
+  const authUser = useAuthStore((s) => s.user);
+  const sessionReady = useAuthStore((s) => s.sessionReady);
+  const refreshProfile = useAuthStore((s) => s.refreshProfile);
   const items   = cart.items;
 
   const [shippingMethod, setShippingMethod] = useState<ShippingId>('express');
@@ -113,6 +124,21 @@ export default function CheckoutPage() {
     province: '', district: '', ward: '', address: '',
     note: '',
   });
+
+  useEffect(() => {
+    if (!sessionReady || !authUser?.profileCompleted) return;
+    const addr = authUser.shippingAddress;
+    setForm((f) => ({
+      ...f,
+      name: authUser.name || f.name,
+      phone: authUser.phone || f.phone,
+      email: authUser.email || f.email,
+      province: addr?.province || f.province,
+      district: addr?.district || f.district,
+      ward: addr?.ward || f.ward,
+      address: addr?.address || f.address,
+    }));
+  }, [sessionReady, authUser]);
 
   const selectedShipping = SHIPPING_OPTIONS.find((o) => o.id === shippingMethod)!;
 
@@ -311,7 +337,7 @@ export default function CheckoutPage() {
         </p>
         <p className="text-[12px] text-[var(--tn-fg-3)] mb-10">Mã đơn: TNG-{Date.now().toString().slice(-6)}</p>
         <div className="flex gap-3">
-          <Button variant="outline" size="md" onClick={() => router.push('/tai-khoan')}>
+          <Button variant="outline" size="md" onClick={() => router.push('/theo-doi-don-hang')}>
             Theo dõi đơn hàng
           </Button>
           <Button variant="primary" size="md" onClick={() => router.push('/')}>
@@ -348,36 +374,26 @@ export default function CheckoutPage() {
       paymentMethod,
     });
 
-    // Reuse an existing pending order for this exact cart to avoid duplicates
-    if (paymentMethod === 'vietqr') {
-      try {
-        const raw = sessionStorage.getItem('tn_pending_order_v1');
-        const cached: { cartKey: string; orderCode: number; createdAt: number } | null = raw
-          ? (JSON.parse(raw) as any)
-          : null;
-        const isFresh =
-          cached &&
-          typeof cached.orderCode === 'number' &&
-          typeof cached.createdAt === 'number' &&
-          Date.now() - cached.createdAt < 30 * 60 * 1000;
+    const hasSession = await waitGuestSession();
+    if (!hasSession) {
+      setOrderError('Chưa khởi tạo được phiên khách. Vui lòng tải lại trang và thử lại.');
+      setPlacing(false);
+      submitLockRef.current = false;
+      return;
+    }
 
-        if (isFresh && cached!.cartKey === cartKey) {
-          const status = await getOrderStatus(cached!.orderCode);
-          if (status?.paymentStatus === 'paid') {
-            cart.clearCart();
-            setPlacing(false);
-            router.push(`/thanh-toan/thanh-cong?code=${cached!.orderCode}`);
-            return;
-          }
-          if (status) {
-            setPlacing(false);
-            router.push(`/thanh-toan/cho-thanh-toan?code=${cached!.orderCode}`);
-            return;
-          }
-          // If status not found, fall through to create a new order.
+    // Chỉ tái sử dụng đơn VietQR còn chờ thanh toán — không dùng lại đơn đã paid
+    if (paymentMethod === 'vietqr') {
+      const cached = getPendingOrderCache();
+      if (cached && isPendingOrderFresh(cached) && cached.cartKey === cartKey) {
+        const status = await getOrderStatus(cached.orderCode);
+        if (status?.paymentStatus === 'pending') {
+          setPlacing(false);
+          submitLockRef.current = false;
+          router.push(`/thanh-toan/cho-thanh-toan?code=${cached.orderCode}`);
+          return;
         }
-      } catch {
-        // ignore cache errors
+        clearPendingOrderCache();
       }
     }
 
@@ -403,58 +419,51 @@ export default function CheckoutPage() {
       taxAmount,
       total,
       note: form.note,
+      voucherCode: cart.appliedVoucher ?? undefined,
     };
 
     const result = await createOrder(payload);
 
-    if (!result) {
-      setOrderError('Không thể tạo đơn hàng. Vui lòng thử lại.');
+    if (!result.ok) {
+      setOrderError(result.error);
+      if (result.error.includes('mã giảm giá') || result.error.includes('Mã giảm')) {
+        cart.clearVoucher();
+      }
       setPlacing(false);
       submitLockRef.current = false;
       return;
     }
 
+    void refreshProfile();
+
     if (paymentMethod === 'vietqr') {
-      try {
-        sessionStorage.setItem(
-          'tn_pending_order_v1',
-          JSON.stringify({ cartKey, orderCode: result.orderCode, createdAt: Date.now() })
-        );
-      } catch {
-        // ignore
-      }
+      setPendingOrderCache({ cartKey, orderCode: result.orderCode, createdAt: Date.now() });
     } else {
-      try {
-        sessionStorage.removeItem('tn_pending_order_v1');
-      } catch {
-        // ignore
-      }
+      clearPendingOrderCache();
     }
 
     if (paymentMethod === 'cod') {
       cart.clearCart();
       setPlacing(false);
+      submitLockRef.current = false;
       setDone(true);
     } else {
+      submitLockRef.current = false;
       router.push(`/thanh-toan/cho-thanh-toan?code=${result.orderCode}`);
     }
   }
 
   async function handleApplyVoucher() {
     const code = voucherInput.trim();
-    if (!code) return;
+    if (!code || !sessionReady) return;
     setVoucherApplying(true);
     setVoucherError(null);
     const result = await cart.applyVoucher(code);
     setVoucherApplying(false);
     if (result.ok) {
       setVoucherInput('');
-    } else {
-      setVoucherError(
-        result.error === 'min_purchase'
-          ? 'Đơn hàng chưa đạt giá trị tối thiểu để dùng mã này.'
-          : 'Mã giảm giá không hợp lệ hoặc đã hết hạn.',
-      );
+    } else if (result.error && result.error !== 'empty') {
+      setVoucherError(result.error);
     }
   }
 
@@ -804,7 +813,7 @@ export default function CheckoutPage() {
                       />
                       <button
                         type="button"
-                        disabled={!voucherInput.trim() || voucherApplying}
+                        disabled={!sessionReady || !voucherInput.trim() || voucherApplying}
                         onClick={handleApplyVoucher}
                         className="px-4 py-2 text-[12px] font-body font-medium
                                    border border-[var(--tn-border-strong)] text-[var(--tn-fg-1)]

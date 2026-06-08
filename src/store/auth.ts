@@ -1,95 +1,110 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import { User } from '@/types';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { getDeviceId, setDeviceId } from '@/lib/device-id';
+import { setGuestToken } from '@/lib/auth-token';
+import {
+  createDeviceId,
+  fetchAuthMe,
+  guestLogin,
+  updateAuthProfile,
+  type GuestProfile,
+} from '@/lib/api';
 
 interface AuthStore {
-  user: User | null;
-  isLoading: boolean;
-  isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  token: string | null;
+  deviceId: string | null;
+  user: GuestProfile | null;
+  sessionReady: boolean;
+  sessionError: string | null;
+  initGuestSession: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+  saveProfile: (patch: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    shippingAddress?: GuestProfile['shippingAddress'];
+  }) => Promise<boolean>;
   logout: () => void;
-  signup: (name: string, email: string, password: string) => Promise<void>;
-  setUser: (user: User) => void;
 }
 
-// Mock user for development
-const MOCK_USER: User = {
-  id: 'user-001',
-  name: 'Phương Linh',
-  email: 'phuong.linh@example.com',
-  phone: '0901234567',
-  memberSince: new Date('2023-01-15'),
-  tier: 'platinum',
-  points: 8640,
-  addresses: [
-    {
-      id: 'addr-1',
-      name: 'Nhà riêng',
-      phone: '0901234567',
-      street: '123 Nguyễn Văn A',
-      ward: 'Phường Bến Nghé',
-      district: 'Quận 1',
-      province: 'TP Hồ Chí Minh',
-      isDefault: true,
-    },
-  ],
-};
+let initPromise: Promise<void> | null = null;
 
 export const useAuthStore = create<AuthStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
+      token: null,
+      deviceId: null,
       user: null,
-      isLoading: false,
-      isAuthenticated: false,
-      login: async (email: string, password: string) => {
-        set({ isLoading: true });
-        // Simulate network delay
-        await new Promise((resolve) => setTimeout(resolve, 500));
+      sessionReady: false,
+      sessionError: null,
 
-        // Mock login - just accept any email/password combo
-        if (email && password) {
-          set({
-            user: { ...MOCK_USER, email },
-            isAuthenticated: true,
-            isLoading: false,
-          });
-        } else {
-          set({ isLoading: false });
-          throw new Error('Invalid credentials');
-        }
-      },
-      logout: () =>
-        set({
-          user: null,
-          isAuthenticated: false,
-        }),
-      signup: async (name: string, email: string, password: string) => {
-        set({ isLoading: true });
-        // Simulate network delay
-        await new Promise((resolve) => setTimeout(resolve, 500));
+      initGuestSession: async () => {
+        if (initPromise) return initPromise;
 
-        if (name && email && password) {
-          set({
-            user: {
-              ...MOCK_USER,
-              name,
-              email,
-              memberSince: new Date(),
-              tier: 'silver',
-              points: 0,
-            },
-            isAuthenticated: true,
-            isLoading: false,
-          });
-        } else {
-          set({ isLoading: false });
-          throw new Error('Invalid signup data');
-        }
+        initPromise = (async () => {
+          try {
+            let deviceId = getDeviceId() ?? get().deviceId;
+            if (!deviceId) {
+              const created = await createDeviceId();
+              if (!created?.deviceId) throw new Error('device_create_failed');
+              deviceId = created.deviceId;
+              setDeviceId(deviceId);
+            }
+
+            const session = await guestLogin(deviceId);
+            if (!session?.token) throw new Error('guest_login_failed');
+
+            setGuestToken(session.token);
+            set({
+              token: session.token,
+              deviceId,
+              user: session.user,
+              sessionReady: true,
+              sessionError: null,
+            });
+          } catch {
+            set({
+              sessionReady: true,
+              sessionError: 'Không thể khởi tạo phiên khách.',
+            });
+          } finally {
+            initPromise = null;
+          }
+        })();
+
+        return initPromise;
       },
-      setUser: (user) => set({ user, isAuthenticated: true }),
+
+      refreshProfile: async () => {
+        const profile = await fetchAuthMe();
+        if (profile) set({ user: profile });
+      },
+
+      saveProfile: async (patch) => {
+        const profile = await updateAuthProfile(patch);
+        if (!profile) return false;
+        set({ user: profile });
+        return true;
+      },
+
+      logout: () => {
+        setGuestToken(null);
+        set({ token: null, user: null, sessionReady: false });
+        void get().initGuestSession();
+      },
     }),
     {
-      name: 'auth-storage',
-    }
-  )
+      name: 'guest-auth-storage',
+      storage: createJSONStorage(() => localStorage),
+      skipHydration: true,
+      partialize: (s) => ({
+        token: s.token,
+        deviceId: s.deviceId,
+        user: s.user,
+      }),
+      onRehydrateStorage: () => (state) => {
+        if (state?.token) setGuestToken(state.token);
+      },
+    },
+  ),
 );

@@ -104,6 +104,7 @@ export interface Voucher {
   usedCount: number;
   expiresAt: Date;
   isActive: boolean;
+  oncePerUser?: boolean;
 }
 
 export interface Review {

@@ -1,4 +1,5 @@
 import type { Category, Product, Voucher } from '@/types';
+import { authHeaders } from '@/lib/auth-token';
 import {
   buildProductListSearchParams,
   type CategoryFacets,
@@ -75,6 +76,39 @@ export async function fetchVoucherByCode(code: string): Promise<Voucher | null> 
   return apiFetch<Voucher>(`/vouchers/${encodeURIComponent(normalized)}`);
 }
 
+export async function validateVoucher(
+  code: string,
+  subtotal: number,
+): Promise<{ ok: true; voucher: Voucher } | { ok: false; error: string }> {
+  const normalized = code.trim().toUpperCase();
+  if (!normalized) {
+    return { ok: false, error: 'Vui lòng nhập mã giảm giá' };
+  }
+  try {
+    const res = await fetch(`${API_BASE}/vouchers/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify({ code: normalized, subtotal }),
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      let error = 'Mã giảm giá không hợp lệ hoặc đã hết hạn';
+      try {
+        const body = (await res.json()) as { message?: string | string[] };
+        if (typeof body.message === 'string') error = body.message;
+        else if (Array.isArray(body.message) && body.message[0]) error = body.message[0];
+      } catch {
+        /* ignore */
+      }
+      return { ok: false, error };
+    }
+    const voucher = (await res.json()) as Voucher;
+    return { ok: true, voucher };
+  } catch {
+    return { ok: false, error: 'Không thể kiểm tra mã giảm giá' };
+  }
+}
+
 export async function seedDatabase(force = false): Promise<unknown> {
   return apiFetch(`/seed?force=${force}`, { method: 'POST' });
 }
@@ -99,6 +133,7 @@ export interface CreateOrderPayload {
   taxAmount: number;
   total: number;
   note?: string;
+  voucherCode?: string;
 }
 
 export interface OrderStatusResponse {
@@ -111,10 +146,124 @@ export interface OrderStatusResponse {
   customer: { name: string; phone: string; email: string };
 }
 
-export async function createOrder(
-  payload: CreateOrderPayload,
-): Promise<{ orderCode: number; transferContent: string } | null> {
-  return apiFetch('/orders', { method: 'POST', body: JSON.stringify(payload) });
+export type CreateOrderResult =
+  | { ok: true; orderCode: number; transferContent: string }
+  | { ok: false; error: string };
+
+export async function createOrder(payload: CreateOrderPayload): Promise<CreateOrderResult> {
+  try {
+    const res = await fetch(`${API_BASE}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(payload),
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      let error = 'Không thể tạo đơn hàng. Vui lòng thử lại.';
+      try {
+        const body = (await res.json()) as { message?: string | string[] };
+        if (typeof body.message === 'string') error = body.message;
+        else if (Array.isArray(body.message) && body.message[0]) error = body.message[0];
+      } catch {
+        /* ignore */
+      }
+      return { ok: false, error };
+    }
+    const data = (await res.json()) as { orderCode: number; transferContent: string };
+    return { ok: true, ...data };
+  } catch {
+    return { ok: false, error: 'Không thể tạo đơn hàng. Vui lòng thử lại.' };
+  }
+}
+
+// ── Guest auth ────────────────────────────────────────────────────────────────
+
+export interface GuestProfile {
+  id: string;
+  deviceId: string;
+  type: 'guest' | 'registered';
+  name: string;
+  email: string;
+  phone: string;
+  profileCompleted: boolean;
+  shippingAddress: {
+    province: string;
+    district: string;
+    ward: string;
+    address: string;
+  } | null;
+  tier: string;
+  points: number;
+  memberSince: string;
+}
+
+export interface GuestLoginResponse {
+  token: string;
+  user: GuestProfile;
+}
+
+export async function createDeviceId(): Promise<{ deviceId: string } | null> {
+  return apiFetch('/auth/devices', { method: 'POST' });
+}
+
+export async function guestLogin(deviceId: string): Promise<GuestLoginResponse | null> {
+  return apiFetch('/auth/guest/login', {
+    method: 'POST',
+    body: JSON.stringify({ deviceId }),
+  });
+}
+
+export async function fetchAuthMe(): Promise<GuestProfile | null> {
+  return apiFetch('/auth/me', { headers: authHeaders() });
+}
+
+export async function updateAuthProfile(patch: {
+  name?: string;
+  email?: string;
+  phone?: string;
+  shippingAddress?: GuestProfile['shippingAddress'];
+}): Promise<GuestProfile | null> {
+  return apiFetch('/auth/me', {
+    method: 'PATCH',
+    headers: authHeaders(),
+    body: JSON.stringify(patch),
+  });
+}
+
+export interface MyOrderSummary {
+  orderCode: number;
+  paymentStatus: string;
+  orderStatus: string;
+  total: number;
+  subtotal?: number;
+  shippingCost?: number;
+  shippingMethod?: string;
+  voucherCode?: string;
+  voucherDiscount?: number;
+  taxAmount?: number;
+  paymentMethod: string;
+  customer: { name: string; phone: string; email: string };
+  shippingAddress?: { province: string; district: string; ward: string; address: string };
+  items: Array<{
+    title: string;
+    quantity: number;
+    price: number;
+    image: string;
+    color?: string;
+    size?: string;
+  }>;
+  transferContent: string;
+  note?: string;
+  createdAt: string;
+}
+
+export async function fetchMyOrders(): Promise<MyOrderSummary[]> {
+  const data = await apiFetch<MyOrderSummary[]>('/orders/me/list', { headers: authHeaders() });
+  return data ?? [];
+}
+
+export async function fetchMyOrder(orderCode: number): Promise<MyOrderSummary | null> {
+  return apiFetch(`/orders/me/${orderCode}`, { headers: authHeaders() });
 }
 
 export async function getOrderStatus(orderCode: number): Promise<OrderStatusResponse | null> {

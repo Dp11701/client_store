@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -8,6 +8,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import EmptyState from '@/components/ui/EmptyState';
 import { useCartStore } from '@/store/cart';
+import { useAuthStore } from '@/store/auth';
 import { useCartHydrated } from '@/hooks/useCartHydrated';
 import { useWishlistStore } from '@/store/wishlist';
 import { FREE_SHIP_THRESHOLD } from '@/lib/cart-utils';
@@ -271,18 +272,26 @@ function CartRowMobile({ item }: Readonly<{ item: CartItem }>) {
 export default function CartPage() {
   const router = useRouter();
   const cart = useCartStore();
+  const sessionReady = useAuthStore((s) => s.sessionReady);
   const cartHydrated = useCartHydrated();
   const [voucherInput, setVoucherInput] = useState('');
+  const [voucherApplying, setVoucherApplying] = useState(false);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
 
   const summary = cart.getOrderSummary();
 
-  useEffect(() => {
-    void useCartStore.getState().hydrateVoucher();
-  }, []);
-
   async function handleApplyVoucher() {
-    const result = await cart.applyVoucher(voucherInput);
-    if (result.ok) setVoucherInput('');
+    const code = voucherInput.trim();
+    if (!code || !sessionReady) return;
+    setVoucherApplying(true);
+    setVoucherError(null);
+    const result = await cart.applyVoucher(code);
+    setVoucherApplying(false);
+    if (result.ok) {
+      setVoucherInput('');
+    } else if (result.error && result.error !== 'empty') {
+      setVoucherError(result.error);
+    }
   }
 
   if (!cartHydrated) {
@@ -392,18 +401,30 @@ export default function CartPage() {
             <div className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-6">
               <h2 className="text-[16px] font-semibold text-[var(--tn-fg-1)] mb-6">Tóm tắt đơn hàng</h2>
 
-              <div className="flex gap-2 mb-4">
+              <div className="flex gap-2 mb-2">
                 <Input
                   placeholder="Mã giảm giá"
                   value={voucherInput}
-                  onChange={(e) => setVoucherInput(e.target.value)}
+                  onChange={(e) => {
+                    setVoucherInput(e.target.value.toUpperCase());
+                    setVoucherError(null);
+                  }}
                   onKeyDown={(e) => e.key === 'Enter' && handleApplyVoucher()}
                   className="text-[13px] flex-1"
                 />
-                <Button variant="outline" size="sm" onClick={handleApplyVoucher} className="whitespace-nowrap">
-                  Áp dụng
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleApplyVoucher}
+                  disabled={!sessionReady || !voucherInput.trim() || voucherApplying}
+                  className="whitespace-nowrap"
+                >
+                  {voucherApplying ? '…' : 'Áp dụng'}
                 </Button>
               </div>
+              {voucherError && (
+                <p className="text-[11px] text-red-500 mb-3 font-body">{voucherError}</p>
+              )}
 
               {cart.appliedVoucher && summary.voucherDiscount > 0 && (
                 <div className="mb-5 flex items-center gap-2 px-[10px] py-[6px] border border-dashed border-[var(--tn-primary)] text-[var(--tn-primary)] text-[11px] font-medium w-fit rounded-button">

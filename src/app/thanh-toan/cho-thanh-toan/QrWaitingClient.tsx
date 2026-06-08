@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { getOrderStatus, type OrderStatusResponse } from '@/lib/api';
+import { clearPendingOrderCache } from '@/lib/pending-order';
 import { formatVND } from '@/lib/utils';
 import { useCartStore } from '@/store/cart';
+import { useAuthStore } from '@/store/auth';
 import Button from '@/components/ui/Button';
 
 const BANK_CODE    = process.env.NEXT_PUBLIC_BANK_CODE         ?? 'MB';
@@ -27,6 +29,7 @@ export default function QrWaitingClient() {
   const searchParams = useSearchParams();
   const orderCode    = searchParams.get('code');
   const clearCart    = useCartStore((s) => s.clearCart);
+  const refreshProfile = useAuthStore((s) => s.refreshProfile);
 
   const [order,   setOrder]   = useState<OrderStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -53,7 +56,9 @@ export default function QrWaitingClient() {
 
       if (data.paymentStatus === 'paid') {
         if (intervalRef.current) clearInterval(intervalRef.current);
+        clearPendingOrderCache();
         clearCart();
+        void refreshProfile();
         router.push(`/thanh-toan/thanh-cong?code=${orderCode}`);
       }
     }
