@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -22,8 +22,6 @@ import {
 } from '@/lib/cart-variants';
 import { getProductImages } from '@/lib/product';
 import { cn } from '@/lib/utils';
-
-const FLASH_SALE_END = new Date(Date.now() + 5 * 3_600_000 + 23 * 60_000 + 41_000);
 
 const TABS = [
   'Chi tiết sản phẩm',
@@ -105,6 +103,19 @@ export default function ProductDetailClient({
   const [savedVoucher, setSavedVoucher] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('Chi tiết sản phẩm');
   const [addedMsg, setAddedMsg] = useState(false);
+  const [saleExpired, setSaleExpired] = useState(false);
+
+  const handleSaleExpire = useCallback(() => {
+    setSaleExpired(true);
+    router.refresh();
+  }, [router]);
+
+  const saleEndDate = activeProduct.saleEndsAt ? new Date(activeProduct.saleEndsAt) : null;
+  const showSaleCountdown =
+    !saleExpired &&
+    activeProduct.isSale &&
+    saleEndDate &&
+    saleEndDate.getTime() > new Date().getTime();
 
   const category = activeProduct.categorySlug
     ? categories.find((c) => c.slug === activeProduct.categorySlug)
@@ -302,12 +313,17 @@ export default function ProductDetailClient({
               )}
             </div>
 
-            {activeProduct.isSale && activeProduct.originalPrice && discountPct > 0 && (
+            {showSaleCountdown && saleEndDate && activeProduct.originalPrice && discountPct > 0 && (
               <div className="bg-[var(--tn-fg-1)] text-white px-4 py-4 transition-opacity duration-300">
                 <p className="text-eyebrow text-[var(--tn-accent)] mb-2">
                   Flash sale kết thúc trong
                 </p>
-                <Countdown endDate={FLASH_SALE_END} format="inline" size="sm" />
+                <Countdown
+                  endDate={saleEndDate}
+                  format="inline"
+                  size="sm"
+                  onExpire={handleSaleExpire}
+                />
               </div>
             )}
 

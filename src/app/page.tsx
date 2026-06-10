@@ -1,5 +1,5 @@
 import HomePageClient from './HomePageClient';
-import { fetchCategories, fetchProducts, getApiBaseUrl } from '@/lib/api';
+import { fetchCategories, fetchFlashSaleMeta, fetchProducts, getApiBaseUrl } from '@/lib/api';
 
 async function checkApiHealth(): Promise<boolean> {
   try {
@@ -11,13 +11,15 @@ async function checkApiHealth(): Promise<boolean> {
 }
 
 export default async function HomePage() {
-  const [apiReachable, categories, newProducts, saleProducts, allProducts] = await Promise.all([
-    checkApiHealth(),
-    fetchCategories(),
-    fetchProducts({ isNew: true }),
-    fetchProducts({ isSale: true }),
-    fetchProducts(),
-  ]);
+  const [apiReachable, categories, newProducts, saleProducts, allProducts, flashSale] =
+    await Promise.all([
+      checkApiHealth(),
+      fetchCategories(),
+      fetchProducts({ isNew: true }),
+      fetchProducts({ isSale: true }),
+      fetchProducts(),
+      fetchFlashSaleMeta(),
+    ]);
 
   return (
     <HomePageClient
@@ -25,6 +27,7 @@ export default async function HomePage() {
       newProducts={newProducts}
       saleProducts={saleProducts}
       allProducts={allProducts}
+      flashSale={flashSale}
       apiReachable={apiReachable}
     />
   );

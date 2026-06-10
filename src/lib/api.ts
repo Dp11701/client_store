@@ -1,4 +1,4 @@
-import type { Category, Product, Voucher } from '@/types';
+import type { Category, FlashSaleMeta, Product, Voucher } from '@/types';
 import { authHeaders } from '@/lib/auth-token';
 import {
   buildProductListSearchParams,
@@ -41,6 +41,11 @@ export async function fetchCategoryFacets(categorySlug: string): Promise<Categor
 
 export async function fetchProductBySlug(slug: string): Promise<Product | null> {
   return apiFetch<Product>(`/products/slug/${encodeURIComponent(slug)}`);
+}
+
+export async function fetchFlashSaleMeta(): Promise<FlashSaleMeta> {
+  const data = await apiFetch<FlashSaleMeta>('/products/flash-sale');
+  return data ?? { active: false, endsAt: null, productCount: 0 };
 }
 
 export async function fetchCategories(): Promise<Category[]> {

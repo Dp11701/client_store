@@ -1,16 +1,15 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { buttonVariants } from '@/components/ui/Button';
 import ProductCard from '@/components/common/ProductCard';
 import CategoryCard from '@/components/common/CategoryCard';
 import { Countdown } from '@/components/ui/Countdown';
-import type { Category, Product } from '@/types';
+import type { Category, FlashSaleMeta, Product } from '@/types';
 import { cn } from '@/lib/utils';
-
-const FLASH_SALE_END = new Date(Date.now() + 8 * 3_600_000);
 
 const HERO_SLIDES = [
   {
@@ -88,6 +87,7 @@ export interface HomePageClientProps {
   newProducts: Product[];
   saleProducts: Product[];
   allProducts: Product[];
+  flashSale: FlashSaleMeta;
   apiReachable: boolean;
 }
 
@@ -96,8 +96,20 @@ export default function HomePageClient({
   newProducts,
   saleProducts,
   allProducts,
+  flashSale,
   apiReachable,
 }: Readonly<HomePageClientProps>) {
+  const router = useRouter();
+  const [saleExpired, setSaleExpired] = useState(false);
+
+  const flashEndsAt = flashSale.endsAt ? new Date(flashSale.endsAt) : null;
+  const showFlashCountdown =
+    !saleExpired && flashSale.active && flashEndsAt && flashEndsAt.getTime() > new Date().getTime();
+
+  const handleSaleExpire = useCallback(() => {
+    setSaleExpired(true);
+    router.refresh();
+  }, [router]);
   const [slide, setSlide] = useState(0);
   const [activeTab, setActiveTab] = useState<NewInTab>('Tất cả');
 
@@ -241,7 +253,13 @@ export default function HomePageClient({
             </p>
           </div>
           <div className="flex items-center gap-8 flex-wrap">
-            <Countdown endDate={FLASH_SALE_END} />
+            {showFlashCountdown && flashEndsAt ? (
+              <Countdown endDate={flashEndsAt} onExpire={handleSaleExpire} />
+            ) : (
+              <p className="text-[13px] text-white/70 font-body">
+                {flashSale.active ? 'Ưu đãi có hạn' : 'Chưa có flash sale'}
+              </p>
+            )}
             <Link
               href={SEARCH_HREF.sale}
               className={cn(

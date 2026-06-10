@@ -23,7 +23,15 @@ export interface Product {
   modelHeight?: string;
   inStock: boolean;
   isSale: boolean;
+  saleStartsAt?: string;
+  saleEndsAt?: string;
   isNew: boolean;
+}
+
+export interface FlashSaleMeta {
+  active: boolean;
+  endsAt: string | null;
+  productCount: number;
 }
 
 export interface ProductColor {

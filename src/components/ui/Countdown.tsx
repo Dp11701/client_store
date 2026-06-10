@@ -7,14 +7,17 @@ interface TimeLeft {
   h: number;
   m: number;
   s: number;
+  expired: boolean;
 }
 
 function calcTimeLeft(endDate: Date): TimeLeft {
   const diff = Math.max(0, endDate.getTime() - Date.now());
+  const expired = diff === 0;
   return {
     h: Math.floor(diff / 3_600_000),
     m: Math.floor((diff % 3_600_000) / 60_000),
     s: Math.floor((diff % 60_000) / 1_000),
+    expired,
   };
 }
 
@@ -22,31 +25,36 @@ function pad(n: number) {
   return String(n).padStart(2, '0');
 }
 
-/**
- * Countdown — đếm ngược thời gian flash sale
- *
- * Size variants:
- *   sm  — dùng trong PDP flash sale block nhỏ
- *   md  — dùng trong Homepage flash sale strip (default)
- */
 export function Countdown({
   endDate,
   size = 'md',
   format = 'cards',
   className,
+  onExpire,
 }: Readonly<{
   endDate: Date;
   size?: 'sm' | 'md';
-  /** cards = 3 cột (homepage); inline = "05 giờ : 23 phút : 41 giây" (PDP) */
   format?: 'cards' | 'inline';
   className?: string;
+  /** Gọi một lần khi đếm về 0 */
+  onExpire?: () => void;
 }>) {
   const [left, setLeft] = useState<TimeLeft>(() => calcTimeLeft(endDate));
 
   useEffect(() => {
-    const id = setInterval(() => setLeft(calcTimeLeft(endDate)), 1_000);
+    let fired = false;
+    const tick = () => {
+      const next = calcTimeLeft(endDate);
+      setLeft(next);
+      if (next.expired && !fired) {
+        fired = true;
+        onExpire?.();
+      }
+    };
+    tick();
+    const id = setInterval(tick, 1_000);
     return () => clearInterval(id);
-  }, [endDate]);
+  }, [endDate, onExpire]);
 
   if (format === 'inline') {
     const textClass =
@@ -74,17 +82,20 @@ export function Countdown({
     );
   }
 
-  const numClass = size === 'sm'
-    ? 'font-display text-[24px] leading-none text-white'
-    : 'font-display text-[28px] leading-none text-white';
+  const numClass =
+    size === 'sm'
+      ? 'font-display text-[24px] leading-none text-white'
+      : 'font-display text-[28px] leading-none text-white';
 
-  const labelClass = size === 'sm'
-    ? 'text-[8px] uppercase tracking-[0.12em] text-white/60 mt-1'
-    : 'text-[9px] uppercase tracking-[0.14em] text-white/70 mt-1';
+  const labelClass =
+    size === 'sm'
+      ? 'text-[8px] uppercase tracking-[0.12em] text-white/60 mt-1'
+      : 'text-[9px] uppercase tracking-[0.14em] text-white/70 mt-1';
 
-  const sepClass = size === 'sm'
-    ? 'font-display text-[20px] text-[var(--tn-accent)] leading-none pb-4'
-    : 'font-display text-[24px] text-[var(--tn-accent)] leading-none pb-4';
+  const sepClass =
+    size === 'sm'
+      ? 'font-display text-[20px] text-[var(--tn-accent)] leading-none pb-4'
+      : 'font-display text-[24px] text-[var(--tn-accent)] leading-none pb-4';
 
   const units = [
     { value: left.h, label: 'Giờ' },
