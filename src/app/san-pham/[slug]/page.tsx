@@ -50,7 +50,8 @@ export default async function ProductDetailPage({
     fetchVouchers(),
   ]);
 
-  const promoVoucher = vouchers.find((v) => v.isActive) ?? null;
+  const promoVoucher =
+    vouchers.find((v) => v.isActive && v.isPublic !== false) ?? null;
 
   return (
     <ProductDetailClient

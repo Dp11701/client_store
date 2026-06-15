@@ -201,3 +201,53 @@
     }
   }
 }
+
+/* ── View Transitions ─────────────────────────────────────────────────────── */
+
+/* Page crossfade: old fades out, new fades up in */
+@keyframes tn-vt-out {
+  to { opacity: 0; }
+}
+@keyframes tn-vt-in {
+  from { opacity: 0; transform: translateY(7px); }
+}
+
+::view-transition-old(root) {
+  animation: 150ms ease-out both tn-vt-out;
+}
+::view-transition-new(root) {
+  animation: 240ms ease-out 120ms both tn-vt-in;
+}
+
+/* Header stays fixed — no animation */
+::view-transition-group(site-header) {
+  z-index: 100;
+  animation: none;
+}
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+
+/* Mobile bottom nav stays fixed */
+::view-transition-group(mobile-nav) {
+  z-index: 100;
+  animation: none;
+}
+::view-transition-old(mobile-nav) { display: none; }
+::view-transition-new(mobile-nav) { animation: none; }
+
+/* Product image shared-element morph: smoother timing */
+::view-transition-old(product-img),
+::view-transition-new(product-img) {
+  animation-duration: 350ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

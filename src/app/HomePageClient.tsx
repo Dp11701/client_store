@@ -202,15 +202,6 @@ export default function HomePageClient({
             >
               Khám phá ngay
             </Link>
-            <Link
-              href="#lookbook"
-              className={cn(
-                buttonVariants({ variant: 'outline', size: 'lg' }),
-                '!text-white !border-white hover:!bg-white hover:!text-[var(--tn-fg-1)]'
-              )}
-            >
-              Xem lookbook
-            </Link>
           </div>
         </div>
 

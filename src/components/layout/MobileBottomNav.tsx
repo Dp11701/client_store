@@ -85,6 +85,7 @@ const MobileBottomNav: React.FC = () => {
                  bg-[var(--tn-bg-surface)] border-t border-[var(--tn-border)]
                  safe-area-bottom"
       aria-label="Điều hướng chính"
+      style={{ viewTransitionName: 'mobile-nav' }}
     >
       <div className="grid grid-cols-5 h-14">
         {NAV_ITEMS.map((item) => {

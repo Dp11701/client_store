@@ -113,6 +113,8 @@ export interface Voucher {
   expiresAt: Date;
   isActive: boolean;
   oncePerUser?: boolean;
+  /** Hiển thị trên web — mã private chỉ áp được khi khách nhập tay */
+  isPublic?: boolean;
 }
 
 export interface Review {

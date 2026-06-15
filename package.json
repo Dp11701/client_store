@@ -7,6 +7,7 @@
     "dev:api": "pnpm --dir backend dev",
     "dev:cms": "pnpm --dir cms dev",
     "seed:api": "pnpm --dir backend seed",
+    "seed:stats": "pnpm --dir backend seed:stats",
     "build": "next build",
     "build:api": "pnpm --dir backend build",
     "start": "next start",

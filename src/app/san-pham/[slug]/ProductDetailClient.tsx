@@ -8,8 +8,8 @@ import Button from '@/components/ui/Button';
 import Badge, { StarRating } from '@/components/ui/Badge';
 import ProductCard from '@/components/common/ProductCard';
 import { Countdown } from '@/components/ui/Countdown';
-import { REVIEWS } from '@/data/mock';
 import type { Category, Product, Voucher } from '@/types';
+import { synthesizeRatingDistribution } from '@/lib/rating-distribution';
 import { ProductGallery } from './ProductGallery';
 import { formatVND } from '@/lib/utils';
 import { useCartStore } from '@/store/cart';
@@ -120,8 +120,8 @@ export default function ProductDetailClient({
   const category = activeProduct.categorySlug
     ? categories.find((c) => c.slug === activeProduct.categorySlug)
     : undefined;
-  const reviews = REVIEWS.filter((r) => r.productId === activeProduct.id);
-  const reviewCount = reviews.length > 0 ? reviews.length : activeProduct.reviews;
+  const avgRating = activeProduct.rating;
+  const reviewCount = activeProduct.reviews;
   const isWishlisted = wishlist.hasItem(activeProduct.id);
   const inStock = isProductInStock(activeProduct);
   const canAdd =
@@ -136,17 +136,9 @@ export default function ProductDetailClient({
   const allImages = getProductImages(activeProduct);
 
   const ratingCounts = useMemo(
-    () =>
-      [5, 4, 3, 2, 1].map((star) => ({
-        star,
-        count: reviews.filter((r) => r.rating === star).length,
-      })),
-    [reviews]
+    () => synthesizeRatingDistribution(avgRating, reviewCount),
+    [avgRating, reviewCount],
   );
-
-  const avgRating = reviews.length
-    ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-    : activeProduct.rating;
 
   function handleAddToCart(): boolean {
     if (!inStock) return false;
@@ -175,7 +167,22 @@ export default function ProductDetailClient({
   }
 
   function handleBuyNow() {
-    if (handleAddToCart()) router.push('/thanh-toan');
+    if (!inStock) return;
+
+    const prepared = prepareAddToCart(activeProduct, selectedColor, selectedSize);
+    if (!prepared.ok) return;
+
+    setSelectedColor(prepared.color);
+    setSelectedSize(prepared.size);
+
+    const result = cart.addItem(
+      activeProduct,
+      prepared.color,
+      prepared.size,
+      qty,
+      { mode: 'set' }
+    );
+    if (result.ok) router.push('/thanh-toan');
   }
 
   function handleWishlist() {
@@ -690,58 +697,24 @@ export default function ProductDetailClient({
               </div>
               <div className="space-y-3">
                 {ratingCounts.map(({ star, count }) => (
-                  <RatingBar key={star} star={star} count={count} total={reviews.length || 1} />
+                  <RatingBar key={star} star={star} count={count} total={reviewCount || 1} />
                 ))}
               </div>
             </div>
 
-            <div className="space-y-8">
-              {reviews.length > 0 ? (
-                reviews.map((review) => (
-                  <article
-                    key={review.id}
-                    className="pb-8 border-b border-[var(--tn-border)] last:border-0"
-                  >
-                    <div className="flex items-start justify-between gap-4 mb-2">
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[15px] font-semibold text-[var(--tn-fg-1)]">
-                            {review.author}
-                          </span>
-                          {review.verified && (
-                            <Badge variant="success" className="!text-[9px] !py-[3px] !px-[6px]">
-                              ✓ Đã mua
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-[12px] text-[var(--tn-fg-3)] mt-1">
-                          Đã mua size {review.size} · {review.color}
-                        </p>
-                      </div>
-                      <time
-                        dateTime={new Date(review.date).toISOString()}
-                        className="text-[12px] text-[var(--tn-fg-3)] flex-shrink-0"
-                      >
-                        {new Date(review.date).toLocaleDateString('vi-VN')}
-                      </time>
-                    </div>
-                    <StarRating rating={review.rating} size="sm" />
-                    {review.title && (
-                      <h3 className="text-[14px] font-medium text-[var(--tn-fg-1)] mt-2">
-                        {review.title}
-                      </h3>
-                    )}
-                    <p className="text-[14px] text-[var(--tn-fg-2)] leading-relaxed mt-2">
-                      {review.content}
-                    </p>
-                    <button
-                      type="button"
-                      className="text-[12px] text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] mt-3 transition-colors"
-                    >
-                      Hữu ích ({review.helpful})
-                    </button>
-                  </article>
-                ))
+            <div className="flex flex-col justify-center">
+              {reviewCount > 0 ? (
+                <div className="rounded-[var(--tn-radius-lg)] border border-[var(--tn-border)] bg-[var(--tn-bg-elevated)] p-6 md:p-8">
+                  <p className="text-[15px] text-[var(--tn-fg-1)] leading-relaxed">
+                    <span className="font-semibold">{reviewCount}</span> khách hàng đã đánh giá sản
+                    phẩm này với điểm trung bình{' '}
+                    <span className="font-semibold">{avgRating.toFixed(1)}/5</span>.
+                  </p>
+                  <p className="text-[14px] text-[var(--tn-fg-2)] mt-3 leading-relaxed">
+                    Đã có <span className="font-medium">{activeProduct.sold}</span> đơn hàng thành
+                    công. Nội dung chi tiết từng đánh giá sẽ hiển thị khi khách hàng gửi nhận xét.
+                  </p>
+                </div>
               ) : (
                 <p className="text-[14px] text-[var(--tn-fg-3)]">Chưa có đánh giá nào.</p>
               )}

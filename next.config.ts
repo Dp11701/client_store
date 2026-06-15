@@ -4,6 +4,9 @@ const apiProxyTarget =
   process.env.API_PROXY_TARGET?.replace(/\/$/, '') ?? 'http://127.0.0.1:8888';
 
 const nextConfig: NextConfig = {
+  experimental: {
+    viewTransition: true,
+  },
   async rewrites() {
     return [
       {

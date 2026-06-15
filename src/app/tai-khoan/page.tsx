@@ -405,7 +405,12 @@ export default function AccountPage() {
                 { label: 'Điểm thưởng', value: user.points.toLocaleString('vi-VN') },
                 { label: 'Yêu thích', value: String(wishlist.items.length) },
                 { label: 'Giỏ hàng', value: String(cart.getTotalItems()) },
-                { label: 'Voucher khả dụng', value: String(vouchers.filter((v) => v.isActive).length || '—') },
+                {
+                  label: 'Voucher khả dụng',
+                  value: String(
+                    vouchers.filter((v) => v.isActive && v.isPublic !== false).length || '—',
+                  ),
+                },
               ].map(({ label, value }) => (
                 <div
                   key={label}
@@ -545,10 +550,10 @@ export default function AccountPage() {
         {tab === 'vouchers' && (
           <div>
             <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-6">
-              Voucher khả dụng ({vouchers.filter((v) => v.isActive).length})
+              Voucher khả dụng ({vouchers.filter((v) => v.isActive && v.isPublic !== false).length})
             </h2>
             <div className="space-y-4">
-              {vouchers.filter((v) => v.isActive).map((v) => {
+              {vouchers.filter((v) => v.isActive && v.isPublic !== false).map((v) => {
                 const used = v.maxUses ? Math.round((v.usedCount / v.maxUses) * 100) : 0;
                 const expiry = new Date(v.expiresAt);
                 const expired = expiry < new Date();

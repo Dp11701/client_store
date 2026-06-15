@@ -132,7 +132,7 @@ const Header: React.FC<HeaderProps> = ({ categories }) => {
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <header className="sticky top-0 z-40 bg-(--tn-bg-surface)">
+    <header className="sticky top-0 z-40 bg-(--tn-bg-surface)" style={{ viewTransitionName: 'site-header' }}>
       <div className="bg-(--tn-fg-1) text-white text-center py-2 px-4
                       text-[11px] font-medium tracking-[0.14em] uppercase">
         Miễn phí vận chuyển toàn quốc cho đơn từ 1.500.000đ · Đổi trả 14 ngày

@@ -42,7 +42,7 @@ export function ProductGallery({
 
   if (!mainSrc) {
     return (
-      <div className="aspect-[3/4] bg-[var(--tn-accent-soft)] flex items-center justify-center text-[var(--tn-fg-3)] text-sm">
+      <div className="aspect-3/4 bg-(--tn-accent-soft) flex items-center justify-center text-(--tn-fg-3) text-sm">
         Chưa có ảnh sản phẩm
       </div>
     );
@@ -57,9 +57,9 @@ export function ProductGallery({
             type="button"
             onClick={() => setMainIdx(i)}
             className={cn(
-              'relative w-16 aspect-[3/4] overflow-hidden flex-shrink-0 transition-all duration-300 ease-out bg-[var(--tn-accent-soft)]',
+              'relative w-16 aspect-3/4 overflow-hidden shrink-0 transition-all duration-300 ease-out bg-(--tn-accent-soft)',
               safeIdx === i
-                ? 'ring-[1.5px] ring-[var(--tn-fg-1)] ring-offset-1 opacity-100'
+                ? 'ring-[1.5px] ring-(--tn-fg-1) ring-offset-1 opacity-100'
                 : 'opacity-50 hover:opacity-85'
             )}
             aria-label={`Xem ảnh ${i + 1}`}
@@ -71,7 +71,10 @@ export function ProductGallery({
       </div>
 
       <div className="order-1 lg:order-2 group">
-        <div className="relative aspect-[3/4] max-md:min-h-[420px] max-md:aspect-auto bg-[var(--tn-accent-soft)] overflow-hidden">
+        <div
+          className="relative aspect-3/4 max-md:min-h-105 max-md:aspect-auto bg-(--tn-accent-soft) overflow-hidden"
+          style={{ viewTransitionName: `product-img-${productId}` }}
+        >
           {images.map((img, i) => (
             <Image
               key={`${productId}-${img}-${i}`}
@@ -127,7 +130,7 @@ export function ProductGallery({
                 onClick={() => setMainIdx(i)}
                 className={cn(
                   'h-1.5 rounded-pill transition-all duration-300',
-                  safeIdx === i ? 'w-6 bg-[var(--tn-fg-1)]' : 'w-2 bg-[var(--tn-border-strong)]'
+                  safeIdx === i ? 'w-6 bg-(--tn-fg-1)' : 'w-2 bg-(--tn-border-strong)'
                 )}
                 aria-label={`Ảnh ${i + 1}`}
                 aria-current={safeIdx === i ? 'true' : undefined}
@@ -147,8 +150,8 @@ export function ProductGallery({
                 type="button"
                 onClick={() => setMainIdx(i)}
                 className={cn(
-                  'relative w-16 h-[85px] flex-shrink-0 overflow-hidden snap-start transition-all duration-300 bg-[var(--tn-accent-soft)]',
-                  safeIdx === i ? 'ring-[1.5px] ring-[var(--tn-fg-1)] ring-offset-1' : 'opacity-55'
+                  'relative w-16 h-[85px] shrink-0 overflow-hidden snap-start transition-all duration-300 bg-(--tn-accent-soft)',
+                  safeIdx === i ? 'ring-[1.5px] ring-(--tn-fg-1) ring-offset-1' : 'opacity-55'
                 )}
               >
                 <Image src={img} alt="" fill sizes="64px" className="object-cover" />

@@ -31,7 +31,7 @@ function ProductCardList({ product }: Readonly<{ product: Product }>) {
     <div className="flex gap-4 py-4 border-b border-[var(--tn-border)] items-start">
       <Link
         href={`/san-pham/${product.slug}`}
-        className="relative w-24 h-32 flex-shrink-0 bg-[var(--tn-accent-soft)] overflow-hidden"
+        className="relative w-24 h-32 flex-shrink-0 bg-(--tn-accent-soft) overflow-hidden"
       >
         <Image
           src={product.image}
@@ -145,7 +145,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <article className="group flex flex-col gap-3">
       {/* ── Image wrapper ── */}
-      <div className="relative aspect-[3/4] bg-[var(--tn-accent-soft)] overflow-hidden">
+      <div
+        className="relative aspect-3/4 bg-(--tn-accent-soft) overflow-hidden"
+        style={{ viewTransitionName: `product-img-${product.id}` }}
+      >
         <Link href={`/san-pham/${product.slug}`} className="block absolute inset-0">
           <Image
             src={product.image}

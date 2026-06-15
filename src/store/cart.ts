@@ -37,7 +37,13 @@ interface CartStore {
   appliedVoucherData: Voucher | null;
   toast: CartToast | null;
 
-  addItem: (product: Product, color: string, size: string, quantity: number) => AddItemResult;
+  addItem: (
+    product: Product,
+    color: string,
+    size: string,
+    quantity: number,
+    options?: { mode?: 'add' | 'set' }
+  ) => AddItemResult;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   setGiftWrap: (enabled: boolean) => void;
@@ -63,7 +69,8 @@ export const useCartStore = create<CartStore>()(
       appliedVoucherData: null,
       toast: null,
 
-      addItem: (product, color, size, quantity) => {
+      addItem: (product, color, size, quantity, options) => {
+        const mode = options?.mode ?? 'add';
         const variant = resolveCartVariant(product, color, size);
         if (!variant.ok) {
           const msg =
@@ -88,32 +95,44 @@ export const useCartStore = create<CartStore>()(
         set((state) => {
           const existing = state.items.find((item) => item.id === lineId);
           if (existing) {
-            merged = true;
-            actionLabel.current = 'Đã cập nhật số lượng trong giỏ';
-            const nextQty = Math.min(MAX_QTY, existing.quantity + qty);
+            merged = mode === 'add';
+            actionLabel.current =
+              mode === 'set' ? 'Đã chọn sản phẩm' : 'Đã cập nhật số lượng trong giỏ';
+            const nextQty =
+              mode === 'set'
+                ? qty
+                : Math.min(MAX_QTY, existing.quantity + qty);
+            const toast =
+              mode === 'set'
+                ? null
+                : {
+                    message: `${actionLabel.current}: ${product.title}`,
+                    variant: 'success' as const,
+                    href: '/gio-hang',
+                    hrefLabel: 'Xem giỏ hàng',
+                  };
             return {
               items: state.items.map((item) =>
                 item.id === lineId ? { ...item, quantity: nextQty } : item
               ),
-              toast: {
-                message: `${actionLabel.current}: ${product.title}`,
-                variant: 'success' as const,
-                href: '/gio-hang',
-                hrefLabel: 'Xem giỏ hàng',
-              },
+              toast,
             };
           }
+          const toast =
+            mode === 'set'
+              ? null
+              : {
+                  message: `${actionLabel.current}: ${product.title}`,
+                  variant: 'success' as const,
+                  href: '/gio-hang',
+                  hrefLabel: 'Xem giỏ hàng',
+                };
           return {
             items: [
               ...state.items,
               { id: lineId, product, quantity: qty, color: resolvedColor, size: resolvedSize },
             ],
-            toast: {
-              message: `${actionLabel.current}: ${product.title}`,
-              variant: 'success' as const,
-              href: '/gio-hang',
-              hrefLabel: 'Xem giỏ hàng',
-            },
+            toast,
           };
         });
 
