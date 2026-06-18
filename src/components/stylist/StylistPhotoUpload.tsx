@@ -16,6 +16,7 @@ export interface StylistPhotoUploadProps {
   value: string | null;
   onChange: (url: string | null) => void;
   onUploadingChange?: (uploading: boolean) => void;
+  onPreview?: (url: string) => void;
   disabled?: boolean;
   className?: string;
 }
@@ -24,6 +25,7 @@ export function StylistPhotoUpload({
   value,
   onChange,
   onUploadingChange,
+  onPreview,
   disabled = false,
   className,
 }: Readonly<StylistPhotoUploadProps>) {
@@ -152,6 +154,27 @@ export function StylistPhotoUpload({
               <div className="absolute inset-0 flex items-center justify-center p-2 text-center text-[11px] text-[var(--tn-fg-3)]">
                 Đã upload
               </div>
+            ) : onPreview && displayUrl ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPreview(displayUrl);
+                }}
+                className="group absolute inset-0 w-full h-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tn-accent)]"
+                aria-label="Xem ảnh phóng to"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={displayUrl}
+                  alt="Ảnh xem trước"
+                  className="w-full h-full object-cover group-hover:opacity-95 transition-opacity"
+                  onError={() => setBroken(true)}
+                />
+                <span className="pointer-events-none absolute bottom-1.5 right-1.5 px-1 py-0.5 text-[8px] uppercase tracking-wider bg-black/50 text-white/90 opacity-0 group-hover:opacity-100 transition-opacity">
+                  Phóng to
+                </span>
+              </button>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -240,7 +263,7 @@ export function StylistPhotoUpload({
 
       {error && <p className="text-[12px] text-red-600">{error}</p>}
       {value && !uploading && !error && (
-        <p className="text-[11px] text-[var(--tn-success)]">✓ Ảnh đã upload — sẵn sàng gửi AI</p>
+        <p className="text-[11px] text-[var(--tn-success)]">✓ Ảnh đã tải lên — sẵn sàng phân tích</p>
       )}
     </div>
   );

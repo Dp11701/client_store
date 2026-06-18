@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 const FLOW_STEPS = [
   'Nhập số đo / tải ảnh',
-  'AI phân tích & dựng hình',
+  'Phân tích & ảnh tham khảo',
   'Chọn size & mua tự tin',
 ] as const;
 
@@ -59,7 +59,7 @@ export function StylistPromoCard({
             onClick={onTryOn}
             className="flex-1 px-4 py-3 text-[13px] font-medium border border-white/35 text-white hover:bg-white/10 transition-colors"
           >
-            Thử đồ ảo bằng AI
+            Xem thử với sản phẩm mẫu
           </button>
         </div>
 

@@ -13,6 +13,8 @@ import {
 import type { SizeRecommendation, StylistJobStatus } from '@/lib/stylist/types';
 import { normalizeMediaUrl } from '@/lib/media-url';
 import { StylistPhotoUpload, isPhotoUploadReady } from '@/components/stylist/StylistPhotoUpload';
+import { ClickablePreviewImage } from '@/components/stylist/ClickablePreviewImage';
+import { ImagePreviewLightbox } from '@/components/stylist/ImagePreviewLightbox';
 import {
   EMPTY_MEASUREMENTS,
   isMeasurementsComplete,
@@ -69,6 +71,11 @@ export function SizeAdvisorPanel({
   const [jobStatus, setJobStatus] = useState<StylistJobStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SizeRecommendation | null>(null);
+  const [previewImage, setPreviewImage] = useState<{
+    src: string;
+    alt: string;
+    caption?: string;
+  } | null>(null);
   const pollCancelledRef = useRef(false);
 
   const reset = useCallback(() => {
@@ -84,12 +91,18 @@ export function SizeAdvisorPanel({
     setJobStatus(null);
     setError(null);
     setResult(null);
+    setPreviewImage(null);
   }, []);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !loading) onClose();
+      if (e.key !== 'Escape' || loading) return;
+      if (previewImage) {
+        setPreviewImage(null);
+        return;
+      }
+      onClose();
     };
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
@@ -97,7 +110,7 @@ export function SizeAdvisorPanel({
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
     };
-  }, [open, onClose, loading]);
+  }, [open, onClose, loading, previewImage]);
 
   useEffect(() => {
     if (!open) {
@@ -242,7 +255,7 @@ export function SizeAdvisorPanel({
                 Stylist AI riêng
               </p>
               <h2 id="size-advisor-title" className="font-display italic text-[24px] leading-tight">
-                {tryOnFocus ? 'Thử đồ ảo bằng AI' : 'Tư vấn size & thử đồ'}
+                {tryOnFocus ? 'Xem thử với sản phẩm mẫu' : 'Tư vấn size & thử đồ'}
               </h2>
               <p className="text-[12px] text-white/65 mt-1 line-clamp-1">{product.title}</p>
             </div>
@@ -280,14 +293,14 @@ export function SizeAdvisorPanel({
           {step === 1 && (
             <div className="space-y-5">
               <p className="text-[14px] text-[var(--tn-fg-2)] leading-relaxed">
-                Phân vân chọn size? Để Stylist AI tư vấn size & thử đồ ảo cho{' '}
+                Phân vân chọn size? Stylist AI giúp bạn chọn size và xem ảnh tham khảo với sản phẩm mẫu cho{' '}
                 <strong className="text-[var(--tn-fg-1)]">{product.title}</strong>.
               </p>
               <ol className="space-y-3">
                 {[
                   'Nhập số đo cơ thể (cm)',
-                  'Tải ảnh tuỳ chọn — dùng cho thử đồ ảo',
-                  'AI phân tích & gợi ý size phù hợp',
+                  'Tải ảnh tuỳ chọn — ghép với sản phẩm mẫu để tham khảo',
+                  'Phân tích số đo & gợi ý size phù hợp',
                 ].map((text, index) => (
                   <li key={text} className="flex items-start gap-3 text-[13px] text-[var(--tn-fg-2)]">
                     <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-[#2b1f1f] text-[11px] font-semibold text-[var(--tn-accent)]">
@@ -333,18 +346,20 @@ export function SizeAdvisorPanel({
             <div className="space-y-4">
               {tryOnFocus && (
                 <div className="rounded-sm border border-[var(--tn-accent)]/40 bg-[var(--tn-accent-soft)]/40 px-3 py-2.5 text-[12px] text-[var(--tn-fg-2)]">
-                  Ảnh sẽ được tải lên S3 ngay khi chọn, sau đó AI dựng hình thử đồ trong vài chục giây.
+                  Ảnh được tải lên an toàn và ghép với sản phẩm mẫu để bạn xem tham khảo trong vài chục giây.
                 </div>
               )}
               <p className="text-[13px] text-[var(--tn-fg-2)]">
-                Kéo thả hoặc chọn ảnh toàn thân (tuỳ chọn). Upload qua S3 giống CMS — preview hiện ngay, badge
-                ✓ khi xong.
+                Kéo thả hoặc chọn ảnh toàn thân (tuỳ chọn). Bấm vào ảnh để xem phóng to.
               </p>
               <StylistPhotoUpload
                 value={photoUrl}
                 onChange={setPhotoUrl}
                 onUploadingChange={setPhotoUploading}
                 disabled={loading}
+                onPreview={(url) =>
+                  setPreviewImage({ src: url, alt: 'Ảnh của bạn', caption: 'Ảnh bạn gửi để tham khảo size' })
+                }
               />
                   {!isMeasurementsComplete(measurements) && (
                     <button
@@ -362,8 +377,8 @@ export function SizeAdvisorPanel({
                       onChange={(e) => setConsent(e.target.checked)}
                       className="mt-0.5"
                     />
-                    Tôi đồng ý gửi số đo{photoUrl ? ' và ảnh' : ''} để nhận tư vấn size. Dữ liệu không dùng
-                    để huấn luyện AI.
+                    Tôi đồng ý gửi số đo{photoUrl ? ' và ảnh' : ''} để nhận tư vấn size. Dữ liệu chỉ dùng
+                    cho phiên tư vấn này.
                   </label>
                   {error && (
                     <p className="text-[13px] text-red-600 bg-red-50 border border-red-100 p-3 rounded-sm">
@@ -393,29 +408,42 @@ export function SizeAdvisorPanel({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="rounded-sm border border-[var(--tn-border)] bg-[var(--tn-bg-elevated)] overflow-hidden">
                   <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--tn-fg-3)] px-3 py-2 border-b border-[var(--tn-border)]">
-                    Ảnh dựng AI
+                    Ảnh tham khảo
                   </p>
                   <div className="relative aspect-[3/4] bg-[#2b1f1f]/5">
                     {generatedImageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <ClickablePreviewImage
                         src={generatedImageUrl}
-                        alt="Ảnh thử đồ AI"
-                        className="absolute inset-0 w-full h-full object-cover"
+                        alt="Ảnh tham khảo với sản phẩm mẫu"
+                        fill
+                        onPreview={() =>
+                          setPreviewImage({
+                            src: generatedImageUrl,
+                            alt: 'Ảnh tham khảo với sản phẩm mẫu',
+                            caption:
+                              'Ảnh tham khảo thực tế — ghép ảnh của bạn với sản phẩm mẫu Thiên Nga. Kết quả mang tính minh hoạ, không thay thế thử đồ thật.',
+                          })
+                        }
                       />
                     ) : userImageUrl ? (
                       <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <ClickablePreviewImage
                           src={userImageUrl}
                           alt="Ảnh của bạn"
-                          className="absolute inset-0 w-full h-full object-cover"
+                          fill
+                          onPreview={() =>
+                            setPreviewImage({
+                              src: userImageUrl,
+                              alt: 'Ảnh của bạn',
+                              caption: 'Ảnh bạn gửi — dùng để tham khảo size và ghép với sản phẩm mẫu.',
+                            })
+                          }
                         />
                         {isGeneratingImage && (
-                          <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center gap-3 p-4 text-center">
+                          <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center gap-3 p-4 text-center pointer-events-none">
                             <div className="w-10 h-10 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                             <p className="text-[12px] text-white leading-relaxed">
-                              {jobMessage || 'AI đang dựng hình thử đồ…'}
+                              {jobMessage || 'Đang tạo ảnh tham khảo với sản phẩm mẫu…'}
                             </p>
                           </div>
                         )}
@@ -425,23 +453,23 @@ export function SizeAdvisorPanel({
                         <span className="text-3xl opacity-40" aria-hidden>
                           ✦
                         </span>
-                        <p className="text-[12px] leading-relaxed">Chưa có ảnh thử đồ.</p>
+                        <p className="text-[12px] leading-relaxed">Chưa có ảnh tham khảo.</p>
                       </div>
                     )}
-                    <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/55 to-transparent px-3 py-2">
+                    <div className="pointer-events-none absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/55 to-transparent px-3 py-2">
                       <p className="text-[10px] text-white/90 uppercase tracking-wider">
                         {generatedImageUrl
-                          ? 'Ảnh dựng AI'
+                          ? 'Tham khảo với sản phẩm mẫu'
                           : userImageUrl
-                            ? 'Ảnh gốc (upload)'
+                            ? 'Ảnh của bạn'
                             : 'Đang xử lý'}
                       </p>
                     </div>
                   </div>
                   {userImageUrl && result && !result.tryOnImageGenerated && !isGeneratingImage && (
                     <p className="px-3 py-2 text-[11px] text-[var(--tn-fg-3)] border-t border-[var(--tn-border)] leading-relaxed">
-                      AI chưa dựng được ảnh thử đồ (model/quota). Đang hiển thị ảnh bạn upload — gợi ý
-                      size vẫn dùng được.
+                      Ảnh tham khảo chưa sẵn sàng — đang hiển thị ảnh bạn gửi. Gợi ý size vẫn dựa trên số đo
+                      và bảng size Thiên Nga.
                     </p>
                   )}
                 </div>
@@ -464,7 +492,7 @@ export function SizeAdvisorPanel({
                         </Badge>
                         {result.aiEnabled && (
                           <Badge variant="gold" className="!text-[9px]">
-                            Gemini AI
+                            Tư vấn thông minh
                           </Badge>
                         )}
                         {!result.recommendedInStock && (
@@ -555,6 +583,15 @@ export function SizeAdvisorPanel({
           )}
         </footer>
       </div>
+
+      {previewImage && (
+        <ImagePreviewLightbox
+          src={previewImage.src}
+          alt={previewImage.alt}
+          caption={previewImage.caption}
+          onClose={() => setPreviewImage(null)}
+        />
+      )}
     </div>
   );
 }

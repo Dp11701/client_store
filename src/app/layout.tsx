@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Cormorant_Garamond, Italiana, Inter } from 'next/font/google';
+import NextTopLoader from 'nextjs-toploader';
 import './globals.css';
 import Header from '@/components/layout/Header';
 import { fetchCategoriesForNav } from '@/lib/api';
@@ -56,6 +57,14 @@ export default async function RootLayout({
       className={`${cormorantGaramond.variable} ${italiana.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-screen flex flex-col bg-[var(--tn-bg-page)] text-[var(--tn-fg-1)] font-body">
+        <NextTopLoader
+          color="#c9a87e"
+          height={2}
+          showSpinner={false}
+          easing="ease"
+          speed={200}
+          shadow="0 0 8px rgba(201, 168, 126, 0.45)"
+        />
         <SkipToContent />
         <CartHydrator />
         <GuestAuthHydrator />
