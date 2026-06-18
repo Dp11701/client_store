@@ -8,6 +8,7 @@
     "dev:cms": "pnpm --dir cms dev",
     "seed:api": "pnpm --dir backend seed",
     "seed:stats": "pnpm --dir backend seed:stats",
+    "seed:size-charts": "curl -sf -X POST \"${API_URL:-http://localhost:8888/api}/seed/size-charts\"",
     "build": "next build",
     "build:api": "pnpm --dir backend build",
     "start": "next start",

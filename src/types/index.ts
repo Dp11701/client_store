@@ -26,6 +26,28 @@ export interface Product {
   saleStartsAt?: string;
   saleEndsAt?: string;
   isNew: boolean;
+  sizeChartId?: string;
+  /** Ảnh flat/ghost — virtual try-on (phase 3) */
+  tryOnImage?: string;
+}
+
+export interface SizeChartRow {
+  size: string;
+  bust: number;
+  waist: number;
+  hip: number;
+  heightMin: number;
+  heightMax: number;
+}
+
+export interface SizeChart {
+  id: string;
+  slug: string;
+  name: string;
+  categorySlug?: string;
+  description: string;
+  rows: SizeChartRow[];
+  isDefault?: boolean;
 }
 
 export interface FlashSaleMeta {

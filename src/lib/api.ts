@@ -1,4 +1,4 @@
-import type { Category, FlashSaleMeta, Product, Voucher } from '@/types';
+import type { Category, FlashSaleMeta, Product, SizeChart, Voucher } from '@/types';
 import { authHeaders } from '@/lib/auth-token';
 import {
   buildProductListSearchParams,
@@ -73,6 +73,19 @@ export async function fetchCategoryBySlug(slug: string): Promise<Category | null
 export async function fetchVouchers(): Promise<Voucher[]> {
   const data = await apiFetch<Voucher[]>('/vouchers');
   return data ?? [];
+}
+
+export async function fetchSizeCharts(): Promise<SizeChart[]> {
+  const data = await apiFetch<SizeChart[]>('/size-charts');
+  return data ?? [];
+}
+
+export async function fetchSizeChartForProduct(product: Pick<Product, 'sizeChartId' | 'categorySlug'>): Promise<SizeChart | null> {
+  const params = new URLSearchParams();
+  if (product.sizeChartId) params.set('sizeChartId', product.sizeChartId);
+  if (product.categorySlug) params.set('categorySlug', product.categorySlug);
+  const qs = params.toString();
+  return apiFetch<SizeChart>(`/size-charts/resolve${qs ? `?${qs}` : ''}`);
 }
 
 export async function fetchVoucherByCode(code: string): Promise<Voucher | null> {

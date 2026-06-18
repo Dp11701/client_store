@@ -5,8 +5,10 @@ import {
   fetchCategories,
   fetchProductBySlug,
   fetchProducts,
+  fetchSizeChartForProduct,
   fetchVouchers,
 } from '@/lib/api';
+import { FALLBACK_SIZE_CHART } from '@/lib/stylist/size-chart';
 import { normalizeProduct } from '@/lib/product';
 
 export async function generateMetadata({
@@ -40,7 +42,7 @@ export default async function ProductDetailPage({
 
   const product = normalizeProduct(raw);
 
-  const [categories, relatedProducts, vouchers] = await Promise.all([
+  const [categories, relatedProducts, vouchers, sizeChartRaw] = await Promise.all([
     fetchCategories(),
     product.categorySlug
       ? fetchProducts({ category: product.categorySlug }).then((list) =>
@@ -48,10 +50,12 @@ export default async function ProductDetailPage({
         )
       : Promise.resolve([]),
     fetchVouchers(),
+    fetchSizeChartForProduct(product),
   ]);
 
   const promoVoucher =
     vouchers.find((v) => v.isActive && v.isPublic !== false) ?? null;
+  const sizeChart = sizeChartRaw ?? FALLBACK_SIZE_CHART;
 
   return (
     <ProductDetailClient
@@ -60,6 +64,7 @@ export default async function ProductDetailPage({
       categories={categories}
       relatedProducts={relatedProducts}
       promoVoucher={promoVoucher}
+      sizeChart={sizeChart}
     />
   );
 }

@@ -8,8 +8,12 @@ import Button from '@/components/ui/Button';
 import Badge, { StarRating } from '@/components/ui/Badge';
 import ProductCard from '@/components/common/ProductCard';
 import { Countdown } from '@/components/ui/Countdown';
-import type { Category, Product, Voucher } from '@/types';
+import type { Category, Product, SizeChart, Voucher } from '@/types';
 import { synthesizeRatingDistribution } from '@/lib/rating-distribution';
+import { sizeChartTableHeaders, sizeChartToTableRows } from '@/lib/stylist/size-chart';
+import { SizeAdvisorPanel, type StylistIntent } from '@/components/stylist/SizeAdvisorPanel';
+import { StylistFab } from '@/components/stylist/StylistFab';
+import { StylistPromoCard } from '@/components/stylist/StylistPromoCard';
 import { ProductGallery } from './ProductGallery';
 import { formatVND } from '@/lib/utils';
 import { useCartStore } from '@/store/cart';
@@ -37,14 +41,6 @@ const CARE_TIPS = [
   'Là ủi mặt trái ở nhiệt độ thấp',
   'Bảo quản trên mắc áo, tránh gấp lâu ngày',
 ];
-
-const SIZE_TABLE = [
-  ['XS', '80', '62', '86', '155–162'],
-  ['S', '84', '66', '90', '158–165'],
-  ['M', '88', '70', '94', '162–168'],
-  ['L', '92', '74', '98', '165–172'],
-  ['XL', '96', '78', '102', '168–175'],
-] as const;
 
 function AttrCell({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
@@ -78,6 +74,7 @@ export interface ProductDetailClientProps {
   categories: Category[];
   relatedProducts: Product[];
   promoVoucher?: Voucher | null;
+  sizeChart: SizeChart;
 }
 
 function scrollToTabs() {
@@ -89,6 +86,7 @@ export default function ProductDetailClient({
   categories,
   relatedProducts,
   promoVoucher = null,
+  sizeChart,
 }: Readonly<ProductDetailClientProps>) {
   const router = useRouter();
 
@@ -104,6 +102,15 @@ export default function ProductDetailClient({
   const [activeTab, setActiveTab] = useState<Tab>('Chi tiết sản phẩm');
   const [addedMsg, setAddedMsg] = useState(false);
   const [saleExpired, setSaleExpired] = useState(false);
+  const [advisorOpen, setAdvisorOpen] = useState(false);
+  const [advisorIntent, setAdvisorIntent] = useState<StylistIntent>('size');
+
+  const openAdvisor = useCallback((intent: StylistIntent = 'size') => {
+    setAdvisorIntent(intent);
+    setAdvisorOpen(true);
+  }, []);
+
+  const sizeTableRows = useMemo(() => sizeChartToTableRows(sizeChart), [sizeChart]);
 
   const handleSaleExpire = useCallback(() => {
     setSaleExpired(true);
@@ -363,7 +370,7 @@ export default function ProductDetailClient({
 
             {activeProduct.sizes.length > 0 && (
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                   <p className="text-[13px] font-medium text-[var(--tn-fg-1)]">Size</p>
                   <button
                     type="button"
@@ -397,6 +404,16 @@ export default function ProductDetailClient({
                     </button>
                   ))}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => openAdvisor('size')}
+                  className="mt-3 w-full text-left rounded-sm border border-dashed border-[var(--tn-border-strong)] px-3 py-2.5 hover:border-[var(--tn-primary)]/50 hover:bg-[var(--tn-bg-elevated)] transition-colors"
+                >
+                  <p className="text-[13px] font-medium text-[var(--tn-fg-1)]">Phân vân chọn size?</p>
+                  <p className="text-[12px] text-[var(--tn-fg-3)] mt-0.5">
+                    Để Stylist AI tư vấn size & thử đồ ảo cho bạn
+                  </p>
+                </button>
               </div>
             )}
 
@@ -531,6 +548,13 @@ export default function ProductDetailClient({
               ))}
             </div>
 
+            {activeProduct.sizes.length > 0 && (
+              <StylistPromoCard
+                onSizeAdvice={() => openAdvisor('size')}
+                onTryOn={() => openAdvisor('tryon')}
+              />
+            )}
+
             {/* Mobile description teaser */}
             <p className="md:hidden text-[14px] text-[var(--tn-fg-2)] leading-relaxed line-clamp-3">
               {activeProduct.description}
@@ -624,17 +648,17 @@ export default function ProductDetailClient({
 
           {activeTab === 'Hướng dẫn size' && (
             <div className="max-w-3xl">
-              <h2 className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-6">
-                Bảng size Thiên Nga
+              <h2 className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-2">
+                {sizeChart.name}
               </h2>
               <p className="text-[14px] text-[var(--tn-fg-3)] mb-6">
-                Đo cơ thể tại vị trí lớn nhất của ngực, eo, hông (đơn vị: cm).
+                {sizeChart.description || 'Đo cơ thể tại vị trí lớn nhất của ngực, eo, hông (đơn vị: cm).'}
               </p>
               <div className="overflow-x-auto overscroll-x-contain" data-scroll-x>
                 <table className="w-full min-w-[480px] text-[13px] border-collapse">
                   <thead>
                     <tr className="bg-[var(--tn-bg-elevated)]">
-                      {['Size', 'Ngực', 'Eo', 'Hông', 'Chiều cao'].map((h) => (
+                      {sizeChartTableHeaders().map((h) => (
                         <th
                           key={h}
                           className="py-3 px-4 text-left font-medium text-[var(--tn-fg-1)] border border-[var(--tn-border)]"
@@ -645,7 +669,7 @@ export default function ProductDetailClient({
                     </tr>
                   </thead>
                   <tbody>
-                    {SIZE_TABLE.map(([size, ...vals]) => (
+                    {sizeTableRows.map(([size, ...vals]) => (
                       <tr key={size} className="hover:bg-[var(--tn-bg-elevated)]">
                         <td className="py-3 px-4 font-semibold border border-[var(--tn-border)]">
                           {size}
@@ -787,6 +811,21 @@ export default function ProductDetailClient({
           Mua ngay
         </Button>
       </div>
+
+      {activeProduct.sizes.length > 0 && (
+        <StylistFab onClick={() => openAdvisor('size')} hidden={advisorOpen} />
+      )}
+
+      <SizeAdvisorPanel
+        product={activeProduct}
+        open={advisorOpen}
+        intent={advisorIntent}
+        onClose={() => setAdvisorOpen(false)}
+        onSelectSize={(size) => {
+          setSelectedSize(size);
+          setAdvisorOpen(false);
+        }}
+      />
     </div>
   );
 }
