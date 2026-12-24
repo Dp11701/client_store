@@ -27,8 +27,8 @@ type ViewMode = 'grid' | 'list';
 const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
   { value: 'featured', label: 'Nổi bật' },
   { value: 'newest', label: 'Mới nhất' },
-  { value: 'price-asc', label: 'Giá: Thấp → Cao' },
-  { value: 'price-desc', label: 'Giá: Cao → Thấp' },
+  { value: 'price-asc', label: 'Giá thấp đến cao' },
+  { value: 'price-desc', label: 'Giá cao đến thấp' },
   { value: 'rating', label: 'Đánh giá cao nhất' },
   { value: 'popular', label: 'Bán chạy nhất' },
 ];
@@ -294,16 +294,18 @@ export default function CategoryPageClient({
   };
 
   return (
-    <div className="bg-[var(--tn-bg-page)] min-h-screen pb-20 md:pb-0">
+    <div className="bg-[var(--tn-bg-page)] min-h-[100dvh] pb-20 md:pb-0">
 
       {/* ── Category hero ────────────────────────────────────────────────── */}
-      <div className="border-b border-[var(--tn-border)] px-6 md:px-12 pt-10 pb-8">
-        <p className="text-eyebrow text-[var(--tn-fg-2)] mb-3">
-          {categoryCount} THIẾT KẾ
-        </p>
-        <h1 className="font-display italic text-[40px] md:text-[56px] text-[var(--tn-fg-1)] leading-tight">
-          {categoryTitle}
-        </h1>
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 pt-10 md:pt-14">
+        <div className="flex items-end justify-between gap-4 flex-wrap">
+          <h1 className="font-display font-medium text-[40px] md:text-[56px] leading-[1.1] text-[var(--tn-fg-1)]">
+            {categoryTitle}
+          </h1>
+          <p className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--tn-fg-3)] pb-2 md:pb-3">
+            {String(categoryCount).padStart(2, '0')} thiết kế
+          </p>
+        </div>
         {category?.description && (
           <p className="text-[15px] text-[var(--tn-fg-2)] mt-3 max-w-xl leading-relaxed">
             {category.description}
@@ -311,7 +313,7 @@ export default function CategoryPageClient({
         )}
       </div>
 
-      <div className="max-w-[1440px] mx-auto px-4 md:px-12 py-8">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 py-8">
         <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-10">
 
           {/* ── Desktop sidebar ── */}
@@ -440,7 +442,7 @@ export default function CategoryPageClient({
             {/* Product grid / list */}
             {categoryCount === 0 ? (
               <div className="py-24 text-center">
-                <p className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-3">
+                <p className="font-display font-medium text-[28px] text-[var(--tn-fg-1)] mb-3">
                   Chưa có sản phẩm trong danh mục
                 </p>
                 <p className="text-[14px] text-[var(--tn-fg-2)]">
@@ -449,7 +451,7 @@ export default function CategoryPageClient({
               </div>
             ) : products.length === 0 ? (
               <div className="py-24 text-center">
-                <p className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-3">
+                <p className="font-display font-medium text-[28px] text-[var(--tn-fg-1)] mb-3">
                   Không có sản phẩm phù hợp bộ lọc
                 </p>
                 <p className="text-[14px] text-[var(--tn-fg-2)] mb-8">

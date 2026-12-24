@@ -7,18 +7,17 @@ export default async function CategoriesHubPage() {
   const categories = await fetchCategories();
 
   return (
-    <div className="bg-[var(--tn-bg-page)] min-h-screen pb-20 md:pb-0">
-      <div className="border-b border-[var(--tn-border)] px-6 md:px-12 pt-10 pb-8">
-        <p className="text-eyebrow text-[var(--tn-fg-2)] mb-3">BỘ SƯU TẬP</p>
-        <h1 className="font-display italic text-[40px] md:text-[56px] text-[var(--tn-fg-1)] leading-tight">
-          Danh mục
+    <div className="bg-[var(--tn-bg-page)] min-h-[100dvh] pb-20 md:pb-0">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 pt-10 md:pt-14">
+        <h1 className="font-display font-medium text-[40px] md:text-[56px] leading-[1.1] text-[var(--tn-fg-1)]">
+          Tất cả <em className="text-[var(--tn-fg-2)]">danh mục</em>
         </h1>
-        <p className="text-[15px] text-[var(--tn-fg-2)] mt-3 max-w-xl leading-relaxed">
-          Khám phá đầm, áo, vest và phụ kiện — chế tác cho phong cách công sở thanh lịch.
+        <p className="text-[15px] text-[var(--tn-fg-2)] mt-4 max-w-xl leading-relaxed">
+          Đầm, áo, vest và phụ kiện, chế tác cho phong cách công sở thanh lịch.
         </p>
       </div>
 
-      <div className="max-w-[1440px] mx-auto px-6 md:px-12 py-10 md:py-14">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 py-10 md:py-14">
         {categories.length === 0 ? (
           <p className="text-center text-[var(--tn-fg-3)] py-16">Chưa có danh mục từ API.</p>
         ) : (
@@ -37,9 +36,8 @@ export default async function CategoriesHubPage() {
 
             <div className="mt-14 md:mt-16 pt-10 border-t border-[var(--tn-border)] flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div>
-                <p className="text-eyebrow text-[var(--tn-primary)] mb-2">MỚI VỀ · SALE</p>
-                <h2 className="font-display italic text-[28px] md:text-[32px] text-[var(--tn-fg-1)]">
-                  Không tìm thấy phong cách của bạn?
+                <h2 className="font-display font-medium text-[30px] md:text-[38px] leading-[1.12] text-[var(--tn-fg-1)]">
+                  Chưa thấy <em className="text-[var(--tn-fg-2)]">phong cách của bạn?</em>
                 </h2>
               </div>
               <div className="flex flex-wrap gap-3">

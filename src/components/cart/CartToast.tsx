@@ -24,7 +24,7 @@ export default function CartToast() {
       className={cn(
         'fixed top-20 md:top-24 left-1/2 z-[60] tn-toast-in',
         'max-w-[min(440px,calc(100vw-2rem))]',
-        'border shadow-[0_8px_32px_rgba(42,37,32,0.14)]',
+        'border shadow-[0_8px_32px_rgba(19,19,19,0.14)]',
         'text-[13px] font-medium',
         toast.variant === 'success'
           ? 'bg-[var(--tn-fg-1)] text-white border-[var(--tn-fg-1)]'

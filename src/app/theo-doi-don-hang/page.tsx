@@ -13,17 +13,17 @@ function OrderRow({ order }: Readonly<{ order: MyOrderSummary }>) {
   const status = formatOrderStatus(order.orderStatus, order.paymentStatus);
   const date = order.createdAt
     ? new Date(order.createdAt).toLocaleDateString('vi-VN')
-    : '—';
+    : 'Chưa rõ';
 
   return (
-    <article className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-5 md:p-6">
+    <article className="bg-[var(--tn-bg-surface)] p-5 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
-          <p className="font-body text-[14px] font-semibold text-[var(--tn-fg-1)]">
+          <p className="font-mono text-[13px] text-[var(--tn-fg-1)]">
             #{order.orderCode}
           </p>
           <p className="text-[12px] text-[var(--tn-fg-3)] mt-1">
-            Đặt ngày {date} · {order.items.length} sản phẩm
+            Đặt ngày {date}, {order.items.length} sản phẩm
           </p>
         </div>
         <span className={cn('text-[12px] font-medium', orderStatusColor(status))}>
@@ -42,7 +42,7 @@ function OrderRow({ order }: Readonly<{ order: MyOrderSummary }>) {
       </div>
 
       <div className="flex items-center justify-between mt-4 pt-4 border-t border-[var(--tn-border)]">
-        <p className="font-body text-[15px] font-semibold">{formatVND(order.total)}</p>
+        <p className="font-mono text-[14px] text-[var(--tn-fg-1)]">{formatVND(order.total)}</p>
         <div className="flex gap-2">
           {order.paymentStatus === 'pending' && order.paymentMethod === 'vietqr' && (
             <Link
@@ -76,14 +76,13 @@ export default function OrderTrackingPage() {
 
   return (
     <div className="bg-[var(--tn-bg-page)] min-h-[60vh] pb-20 md:pb-12">
-      <div className="border-b border-[var(--tn-border)] px-6 md:px-12 py-10 md:py-12">
-        <p className="text-eyebrow text-[var(--tn-fg-3)] mb-2">TÀI KHOẢN KHÁCH</p>
-        <h1 className="font-display italic text-[36px] md:text-[44px] text-[var(--tn-fg-1)] leading-tight">
-          Theo dõi đơn hàng
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 pt-10 md:pt-14">
+        <h1 className="font-display font-medium text-[40px] md:text-[56px] leading-[1.1] text-[var(--tn-fg-1)]">
+          Theo dõi <em className="text-[var(--tn-fg-2)]">đơn hàng</em>
         </h1>
         {user?.profileCompleted ? (
           <p className="text-[14px] text-[var(--tn-fg-2)] mt-3">
-            Xin chào {user.name} · {user.phone || user.email}
+            Xin chào {user.name}, {user.phone || user.email}
           </p>
         ) : (
           <p className="text-[14px] text-[var(--tn-fg-2)] mt-3 max-w-xl">
@@ -92,7 +91,8 @@ export default function OrderTrackingPage() {
         )}
       </div>
 
-      <div className="max-w-3xl mx-auto px-6 md:px-12 py-8 space-y-4">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 py-8 md:py-10">
+      <div className="max-w-3xl space-y-4">
         {!sessionReady || loading ? (
           <p className="text-[15px] text-[var(--tn-fg-3)] text-center py-16">Đang tải đơn hàng…</p>
         ) : orders.length === 0 ? (
@@ -106,12 +106,13 @@ export default function OrderTrackingPage() {
           orders.map((order) => <OrderRow key={order.orderCode} order={order} />)
         )}
 
-        <p className="text-center text-[12px] text-[var(--tn-fg-3)] pt-6">
+        <p className="text-[12px] text-[var(--tn-fg-3)] pt-6">
           Cần hỗ trợ?{' '}
           <Link href="/lien-he" className="underline hover:text-[var(--tn-fg-1)]">
             Liên hệ Thiên Nga
           </Link>
         </p>
+      </div>
       </div>
     </div>
   );

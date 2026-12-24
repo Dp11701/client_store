@@ -1,165 +1,153 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import Badge from '@/components/ui/Badge';
+import Link from 'next/link';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { Hanger } from '@/components/home/RailStage';
 import { cn } from '@/lib/utils';
 
+function pad(n: number) {
+  return String(n).padStart(2, '0');
+}
+
+/**
+ * The piece taken off the home rail and seen head-on: one hanger, one rail,
+ * and the product's photos as the faces you can turn it to.
+ */
 export function ProductGallery({
   productId,
   title,
   images,
-  isSale,
-  discountPct,
 }: Readonly<{
   productId: string;
   title: string;
   images: string[];
-  isSale: boolean;
-  discountPct: number;
 }>) {
   const [mainIdx, setMainIdx] = useState(0);
+  const pieceRef = useRef<HTMLDivElement>(null);
   const count = images.length;
   const safeIdx = count > 0 ? Math.min(mainIdx, count - 1) : 0;
-  const mainSrc = images[safeIdx] ?? images[0];
 
-  const go = useCallback(
-    (delta: number) => {
+  const show = useCallback(
+    (next: number) => {
       if (count <= 1) return;
-      setMainIdx((i) => (i + delta + count) % count);
+      const idx = (next + count) % count;
+      setMainIdx(idx);
+      // The hanger settles after the piece is turned.
+      const el = pieceRef.current;
+      if (el && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.dataset.swing = 'false';
+        void el.offsetWidth;
+        el.dataset.swing = 'true';
+      }
     },
     [count]
   );
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'ArrowLeft') go(-1);
-      if (e.key === 'ArrowRight') go(1);
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowLeft') show(safeIdx - 1);
+      if (e.key === 'ArrowRight') show(safeIdx + 1);
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go]);
-
-  if (!mainSrc) {
-    return (
-      <div className="aspect-3/4 bg-(--tn-accent-soft) flex items-center justify-center text-(--tn-fg-3) text-sm">
-        Chưa có ảnh sản phẩm
-      </div>
-    );
-  }
+  }, [show, safeIdx]);
 
   return (
-    <>
-      <div className="hidden lg:flex flex-col gap-2 order-2 lg:order-1">
-        {images.map((img, i) => (
-          <button
-            key={`${img}-${i}`}
-            type="button"
-            onClick={() => setMainIdx(i)}
-            className={cn(
-              'relative w-16 aspect-3/4 overflow-hidden shrink-0 transition-all duration-300 ease-out bg-(--tn-accent-soft)',
-              safeIdx === i
-                ? 'ring-[1.5px] ring-(--tn-fg-1) ring-offset-1 opacity-100'
-                : 'opacity-50 hover:opacity-85'
-            )}
-            aria-label={`Xem ảnh ${i + 1}`}
-            aria-current={safeIdx === i ? 'true' : undefined}
-          >
-            <Image src={img} alt="" fill sizes="64px" className="object-cover" />
-          </button>
-        ))}
-      </div>
+    <div className="hang-stage order-1 lg:self-start lg:sticky lg:top-(--tn-header-h) pt-12 lg:pt-14 pb-2">
+      <div className="hang-rail" style={{ top: 'var(--hang-top)' }} aria-hidden />
 
-      <div className="order-1 lg:order-2 group">
+      <Link
+        href="/"
+        className="absolute right-0 top-0 z-[2] inline-flex items-center gap-2 h-9 pl-4 pr-3 rounded-pill border border-(--tn-border-strong) bg-(--tn-bg-page) text-[12.5px] text-(--tn-fg-1) transition-colors duration-fast hover:border-(--tn-fg-1)"
+      >
+        Về thanh treo
+        <X className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden />
+      </Link>
+
+      <div ref={pieceRef} className="hang-piece">
+        <Hanger />
         <div
-          className="relative aspect-3/4 max-md:min-h-105 max-md:aspect-auto bg-(--tn-accent-soft) overflow-hidden"
+          className="rail-photo"
           style={{ viewTransitionName: `product-img-${productId}` }}
         >
-          {images.map((img, i) => (
-            <Image
-              key={`${productId}-${img}-${i}`}
-              src={img}
-              alt={i === safeIdx ? title : ''}
-              fill
-              priority={i === 0}
-              sizes="(max-width: 1024px) 100vw, 55vw"
-              className={cn(
-                'object-cover transition-opacity duration-500 ease-out',
-                safeIdx === i ? 'opacity-100 z-[1]' : 'opacity-0 z-0'
-              )}
-              aria-hidden={i !== safeIdx}
-            />
-          ))}
-          {isSale && discountPct > 0 && (
-            <Badge variant="sale" className="absolute top-4 left-4 z-[2]">
-              SALE -{discountPct}%
-            </Badge>
-          )}
-          {count > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={() => go(-1)}
-                className="absolute left-3 top-1/2 -translate-y-1/2 z-[2] w-10 h-10 rounded-circle
-                           bg-white/85 hover:bg-white opacity-0 group-hover:opacity-100 transition-opacity duration-300
-                           hidden md:flex items-center justify-center"
-                aria-label="Ảnh trước"
-              >
-                ‹
-              </button>
-              <button
-                type="button"
-                onClick={() => go(1)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 z-[2] w-10 h-10 rounded-circle
-                           bg-white/85 hover:bg-white opacity-0 group-hover:opacity-100 transition-opacity duration-300
-                           hidden md:flex items-center justify-center"
-                aria-label="Ảnh sau"
-              >
-                ›
-              </button>
-            </>
+          {count === 0 ? (
+            <div className="absolute inset-0 flex items-center justify-center text-(--tn-fg-3) text-sm">
+              Chưa có ảnh sản phẩm
+            </div>
+          ) : (
+            images.map((img, i) => (
+              <Image
+                key={`${productId}-${img}-${i}`}
+                src={img}
+                alt={i === safeIdx ? title : ''}
+                fill
+                priority={i === 0}
+                sizes="(max-width: 1023px) 80vw, 45vw"
+                className={cn(
+                  'object-cover transition-opacity duration-500 ease-out',
+                  safeIdx === i ? 'opacity-100 z-[1]' : 'opacity-0 z-0'
+                )}
+                aria-hidden={i !== safeIdx}
+              />
+            ))
           )}
         </div>
+      </div>
 
-        {count > 1 && (
-          <div className="lg:hidden flex justify-center gap-2 mt-3">
-            {images.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setMainIdx(i)}
-                className={cn(
-                  'h-1.5 rounded-pill transition-all duration-300',
-                  safeIdx === i ? 'w-6 bg-(--tn-fg-1)' : 'w-2 bg-(--tn-border-strong)'
-                )}
-                aria-label={`Ảnh ${i + 1}`}
-                aria-current={safeIdx === i ? 'true' : undefined}
-              />
-            ))}
+      {count > 1 ? (
+        <div className="flex items-center justify-between gap-4 mt-6">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => show(safeIdx - 1)}
+              aria-label="Ảnh trước"
+              className="w-9 h-9 rounded-circle border border-(--tn-border-strong) flex items-center justify-center text-(--tn-fg-1) transition-colors duration-fast hover:border-(--tn-fg-1) active:scale-[0.96]"
+            >
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.5} aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => show(safeIdx + 1)}
+              aria-label="Ảnh sau"
+              className="w-9 h-9 rounded-circle border border-(--tn-border-strong) flex items-center justify-center text-(--tn-fg-1) transition-colors duration-fast hover:border-(--tn-fg-1) active:scale-[0.96]"
+            >
+              <ArrowRight className="w-4 h-4" strokeWidth={1.5} aria-hidden />
+            </button>
           </div>
-        )}
 
-        {count > 1 && (
           <div
-            className="lg:hidden flex gap-2 mt-2 overflow-x-auto overscroll-x-contain pb-1 scroll-smooth snap-x snap-mandatory"
-            data-scroll-x
+            className="flex items-center gap-0.5 p-1 rounded-pill bg-(--tn-bg-elevated)"
+            role="group"
+            aria-label="Chọn ảnh"
           >
             {images.map((img, i) => (
               <button
-                key={`m-${img}-${i}`}
+                key={`pill-${img}-${i}`}
                 type="button"
-                onClick={() => setMainIdx(i)}
+                onClick={() => show(i)}
+                aria-label={`Ảnh ${i + 1}`}
+                aria-pressed={safeIdx === i}
                 className={cn(
-                  'relative w-16 h-[85px] shrink-0 overflow-hidden snap-start transition-all duration-300 bg-(--tn-accent-soft)',
-                  safeIdx === i ? 'ring-[1.5px] ring-(--tn-fg-1) ring-offset-1' : 'opacity-55'
+                  'min-w-9 h-7 px-2.5 rounded-pill font-mono text-[10.5px] tracking-[0.06em] transition-colors duration-fast',
+                  safeIdx === i
+                    ? 'bg-(--tn-fg-1) text-(--tn-bg-surface)'
+                    : 'text-(--tn-fg-2) hover:text-(--tn-fg-1)'
                 )}
               >
-                <Image src={img} alt="" fill sizes="64px" className="object-cover" />
+                {pad(i + 1)}
               </button>
             ))}
           </div>
-        )}
-      </div>
-    </>
+
+          <p className="text-eyebrow text-(--tn-fg-3) hidden sm:block tabular-nums">
+            {pad(safeIdx + 1)} / {pad(count)}
+          </p>
+        </div>
+      ) : null}
+    </div>
   );
 }

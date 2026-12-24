@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { ArrowUpRight } from 'lucide-react';
 import { resolveProductImageUrl } from '@/lib/product';
 import type { Category } from '@/types';
 import { cn } from '@/lib/utils';
@@ -42,60 +43,47 @@ export default function CategoryCard({
     <Link
       href={`/danh-muc/${category.slug}`}
       aria-label={category.name}
-      className={cn(
-        'group relative block overflow-hidden border border-[var(--tn-border)] bg-[var(--tn-accent-soft)]',
-        'transition-[border-color,transform] duration-fast',
-        'hover:border-[var(--tn-fg-1)] hover:-translate-y-0.5',
-        featured ? 'aspect-[4/5] sm:aspect-auto sm:min-h-[520px]' : 'aspect-[3/4]',
-        className
-      )}
+      className={cn('group block', className)}
     >
-      <Image
-        src={imageUrl}
-        alt={category.name}
-        fill
-        sizes={
-          featured
-            ? '(max-width: 768px) 100vw, 50vw'
-            : '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw'
-        }
-        priority={priority}
-        className="object-cover transition-transform duration-slow group-hover:scale-[1.04]"
-      />
-
       <div
         className={cn(
-          'absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/5',
-          'transition-opacity duration-fast group-hover:from-black/75'
+          'relative overflow-hidden bg-[var(--tn-accent-soft)]',
+          featured ? 'aspect-[4/5] sm:aspect-auto sm:min-h-[520px]' : 'aspect-[3/4]'
         )}
-      />
-
-      <div className="absolute inset-x-0 bottom-0 p-5 md:p-6">
-        <p className="text-eyebrow text-white/70 mb-2">Bộ sưu tập</p>
+      >
+        <Image
+          src={imageUrl}
+          alt=""
+          fill
+          sizes={
+            featured
+              ? '(max-width: 768px) 100vw, 50vw'
+              : '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw'
+          }
+          priority={priority}
+          className="object-cover transition-transform duration-slow ease-smooth group-hover:scale-[1.03]"
+        />
+      </div>
+      <div className="flex items-baseline justify-between gap-3 mt-3">
         <h3
           className={cn(
-            'font-display italic text-white leading-tight',
-            featured ? 'text-[36px] md:text-[44px]' : 'text-[24px] md:text-[28px]'
+            'font-display font-medium text-[var(--tn-fg-1)] leading-[1.2]',
+            featured ? 'text-[30px] md:text-[36px]' : 'text-[22px] md:text-[24px]'
           )}
         >
           {category.name}
         </h3>
-        {category.description ? (
-          <p className="mt-2 text-[13px] md:text-[14px] text-white/75 line-clamp-2 max-w-md">
-            {category.description}
-          </p>
-        ) : null}
-        <span
-          className={cn(
-            'inline-flex items-center gap-2 mt-4 text-[12px] font-medium uppercase tracking-[0.12em]',
-            'text-white/90 opacity-0 translate-y-1 transition-all duration-fast',
-            'group-hover:opacity-100 group-hover:translate-y-0'
-          )}
-        >
-          Khám phá
-          <span aria-hidden>→</span>
-        </span>
+        <ArrowUpRight
+          className="w-4 h-4 shrink-0 text-[var(--tn-fg-3)] transition-all duration-fast group-hover:text-[var(--tn-fg-1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+          strokeWidth={1.5}
+          aria-hidden
+        />
       </div>
+      {category.description ? (
+        <p className="mt-1.5 text-[13px] text-[var(--tn-fg-3)] line-clamp-2 max-w-md">
+          {category.description}
+        </p>
+      ) : null}
     </Link>
   );
 }

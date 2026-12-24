@@ -1,94 +1,88 @@
 @import "tailwindcss" important;
 
+/*
+ * Tailwind v4 does not read tailwind.config.ts, so the tokens the components
+ * use (font-display, rounded-button, duration-fast, ...) are declared here.
+ * Shape rule: controls (buttons, inputs, chips) are 8px, small toggles and
+ * tags are pills, images and panels stay square.
+ */
+@theme inline {
+  --font-display: var(--tn-font-display);
+  --font-brand: var(--tn-font-brand);
+  --font-body: var(--tn-font-body);
+  --font-mono: var(--tn-font-mono);
+  --radius-button: 8px;
+  --radius-card: 0px;
+  --radius-pill: 9999px;
+  --radius-circle: 50%;
+  --ease-smooth: cubic-bezier(0.2, 0, 0, 1);
+  --ease-rail: cubic-bezier(0.22, 0.72, 0.12, 1);
+}
+
+/* Cormorant defaults to old-style figures, where "1" reads as a small-cap I.
+ * Prices, counts and percentages need lining figures. */
+.font-display {
+  font-variant-numeric: lining-nums;
+}
+
+@utility duration-fast {
+  transition-duration: 180ms;
+}
+@utility duration-normal {
+  transition-duration: 300ms;
+}
+@utility duration-slow {
+  transition-duration: 600ms;
+}
+
 @layer base {
   :root {
-    /* === Font families (set by next/font via CSS variables on <html>) === */
-    --tn-font-display:
-      var(--font-display, "Cormorant Garamond"), "Times New Roman", serif;
-    --tn-font-brand: var(--font-brand, "Italiana"), "Cormorant Garamond", serif;
-    --tn-font-body:
-      var(--font-body, "Inter"), ui-sans-serif, system-ui, sans-serif;
+    /* === Font families (next/font injects --nf-* on <html>) === */
+    --tn-font-display: var(--nf-display, "Cormorant Garamond"), "Times New Roman", serif;
+    --tn-font-brand: var(--nf-brand, "Italiana"), "Cormorant Garamond", serif;
+    --tn-font-body: var(--nf-body, "Be Vietnam Pro"), ui-sans-serif, system-ui, sans-serif;
+    --tn-font-mono: var(--nf-mono, "JetBrains Mono"), ui-monospace, "SF Mono", Menlo, monospace;
 
-    /* === Brand Colors — Champagne (default palette) === */
-    --tn-primary: #8b6b43;
-    --tn-primary-hover: #6f532f;
-    --tn-primary-press: #5a4327;
-    --tn-accent: #c9a87e;
-    --tn-accent-soft: #e7d7bd;
+    /* === Ink on cool paper: one neutral family, no second hue === */
+    --tn-primary: #131313;
+    --tn-primary-hover: #2e2e2c;
+    --tn-primary-press: #050505;
+    --tn-accent: #92928b;
+    --tn-accent-soft: #dddcd7;
 
     /* === Surfaces === */
-    --tn-bg-page: #f5efe8;
-    --tn-bg-surface: #ffffff;
-    --tn-bg-elevated: #faf5ee;
+    --tn-bg-page: #ecebe8;
+    --tn-bg-surface: #f5f4f1;
+    --tn-bg-elevated: #e2e1dd;
 
     /* === Foreground === */
-    --tn-fg-1: #2a2520;
-    --tn-fg-2: #5c544c;
-    --tn-fg-3: #8e867c;
+    --tn-fg-1: #131313;
+    --tn-fg-2: #4a4a47;
+    --tn-fg-3: #6c6c68;
 
     /* === Border === */
-    --tn-border: #e5ddd0;
-    --tn-border-strong: #d4c9b5;
+    --tn-border: #d6d5d0;
+    --tn-border-strong: #b3b2ac;
 
     /* === Semantic === */
-    --tn-danger: #9c2b2b;
-    --tn-success: #4f6b3a;
+    --tn-danger: #a1342b;
+    --tn-success: #3e6b4a;
 
-    /* === Density — default === */
+    /* === Density, default === */
     --tn-density-pad: 24px;
     --tn-density-gap: 20px;
     --tn-density-card-pad: 16px;
+
+    /* === Layout === */
+    --tn-header-h: 64px;
+    --tn-bottom-nav-h: 0px;
   }
 
-  /* ── Alternate palette: Noir ── */
-  [data-palette="noir"] {
-    --tn-primary: #1c1a18;
-    --tn-primary-hover: #2a2724;
-    --tn-primary-press: #1c1714;
-    --tn-accent: #9d8264;
-    --tn-accent-soft: #dcd1c0;
-    --tn-bg-page: #f8f6f2;
-    --tn-bg-surface: #ffffff;
-    --tn-bg-elevated: #f2efe9;
-    --tn-fg-1: #131211;
-    --tn-fg-2: #4a4640;
-    --tn-fg-3: #877f73;
-    --tn-border: #e4dfd7;
-    --tn-border-strong: #c9c2b4;
-  }
-
-  /* ── Alternate palette: Rose ── */
-  [data-palette="rose"] {
-    --tn-primary: #9e5a5a;
-    --tn-primary-hover: #7f4747;
-    --tn-primary-press: #6b3c3c;
-    --tn-accent: #d4a5a5;
-    --tn-accent-soft: #f0dbdb;
-    --tn-bg-page: #fbf0ee;
-    --tn-bg-surface: #ffffff;
-    --tn-bg-elevated: #f8e7e4;
-    --tn-fg-1: #2b1f1f;
-    --tn-fg-2: #5c4a4a;
-    --tn-fg-3: #927e7e;
-    --tn-border: #efdeda;
-    --tn-border-strong: #dcc4bf;
-  }
-
-  /* ── Alternate palette: Sage ── */
-  [data-palette="sage"] {
-    --tn-primary: #5c7560;
-    --tn-primary-hover: #45593f;
-    --tn-primary-press: #384631;
-    --tn-accent: #a8b5a0;
-    --tn-accent-soft: #d5ddcb;
-    --tn-bg-page: #f1f3ee;
-    --tn-bg-surface: #ffffff;
-    --tn-bg-elevated: #e7ecdf;
-    --tn-fg-1: #1f2620;
-    --tn-fg-2: #4a544a;
-    --tn-fg-3: #818a7e;
-    --tn-border: #dde3d5;
-    --tn-border-strong: #c0cab5;
+  @media (max-width: 767px) {
+    :root {
+      --tn-header-h: 48px;
+      --tn-bottom-nav-h: calc(56px + env(safe-area-inset-bottom, 0px));
+    }
   }
 
   /* ── Density variants ── */
@@ -132,21 +126,21 @@
 }
 
 @layer components {
-  /* Eyebrow text — LUÔN uppercase + wide letter-spacing */
+  /* Metadata voice: mono, uppercase, used for counters, labels and specs */
   .text-eyebrow {
-    font-family: var(--tn-font-body);
-    font-size: 11px;
-    font-weight: 500;
+    font-family: var(--tn-font-mono);
+    font-size: 10.5px;
+    font-weight: 400;
     text-transform: uppercase;
-    letter-spacing: 0.22em;
-    line-height: 1;
+    letter-spacing: 0.14em;
+    line-height: 1.2;
   }
 
-  /* Display text — editorial Cormorant italic */
+  /* Display text: Cormorant, roman by default, italic for the second line */
   .text-display {
     font-family: var(--tn-font-display);
-    font-style: italic;
-    font-weight: 400;
+    font-weight: 500;
+    letter-spacing: -0.01em;
   }
 
   /* Brand wordmark — Italiana */
@@ -256,20 +250,297 @@
   0% {
     box-shadow:
       0 8px 24px rgba(0, 0, 0, 0.22),
-      0 0 0 0 rgba(201, 168, 126, 0.5);
+      0 0 0 0 rgba(19, 19, 19, 0.28);
   }
   70% {
     box-shadow:
       0 8px 24px rgba(0, 0, 0, 0.22),
-      0 0 0 14px rgba(201, 168, 126, 0);
+      0 0 0 14px rgba(19, 19, 19, 0);
   }
   100% {
     box-shadow:
       0 8px 24px rgba(0, 0, 0, 0.22),
-      0 0 0 0 rgba(201, 168, 126, 0);
+      0 0 0 0 rgba(19, 19, 19, 0);
   }
 }
 
 .tn-fab-pulse {
   animation: tnFabPulse 2.6s ease-out infinite;
+}
+
+/* ── The rail ─────────────────────────────────────────────────────────────────
+ * Home stage: products hang from one rail that recedes into the page.
+ * Everything is sized from --pw (the front piece width) so the composition
+ * holds at any viewport. --d on a piece is its distance from the front
+ * (0 = front, 1.. = further back, negative = already passed).
+ */
+.rail-scroll {
+  --rail-step: 46vh;
+  --stage-h: calc(100dvh - var(--tn-header-h) - var(--tn-bottom-nav-h));
+  --pw: min(30vw, calc(var(--stage-h) * 0.5 - 30px));
+  --rail-x: 30%;
+  --rail-y: calc(var(--stage-h) * 0.13);
+  --rail-cos: 0.0872; /* rail heads 85deg away from the viewer */
+  --rail-sin: 0.9962;
+  --g0: calc(var(--pw) * 2.4); /* gap between the front piece and the stack */
+  --g: calc(var(--pw) * 0.5); /* gap between pieces in the stack */
+  position: relative;
+  height: calc(var(--stage-h) + (var(--rail-count) - 1) * var(--rail-step));
+}
+
+.rail-sentinel {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  top: calc(50vh - var(--tn-header-h) + (var(--i) - 0.5) * var(--rail-step));
+  height: var(--rail-step);
+  pointer-events: none;
+}
+.rail-sentinel:first-child {
+  top: 0;
+  height: calc(50vh - var(--tn-header-h) + 0.5 * var(--rail-step));
+}
+.rail-sentinel:last-child {
+  height: auto;
+  bottom: 0;
+}
+
+.rail-stage {
+  position: sticky;
+  top: var(--tn-header-h);
+  height: var(--stage-h);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.rail-scene {
+  position: absolute;
+  inset: 0;
+  perspective: calc(var(--pw) * 4.4);
+  perspective-origin: calc(var(--rail-x) + var(--pw) * 0.9) calc(var(--rail-y) + var(--pw) * 0.13);
+}
+
+.rail-world {
+  position: absolute;
+  left: var(--rail-x);
+  top: var(--rail-y);
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+.rail-bar {
+  position: absolute;
+  left: 0;
+  top: -1px;
+  height: 2px;
+  width: calc(var(--g0) * 2.3 + var(--g) * var(--rail-count));
+  background: var(--tn-fg-1);
+  transform-origin: 0 50%;
+  transform: translate3d(
+      calc(var(--g0) * -1.3 * var(--rail-cos)),
+      0,
+      calc(var(--g0) * 1.3 * var(--rail-sin))
+    )
+    rotateY(85deg);
+}
+
+.rail-piece {
+  --dist: calc(
+    clamp(-1, var(--d), 0) * var(--g0) + clamp(0, var(--d), 1) * var(--g0) + max(var(--d) - 1, 0) *
+      var(--g)
+  );
+  position: absolute;
+  left: calc(var(--pw) * -0.5);
+  top: 0;
+  width: var(--pw);
+  display: block;
+  color: var(--tn-fg-1);
+  transform: translate3d(
+    calc(var(--dist) * var(--rail-cos)),
+    0,
+    calc(var(--dist) * var(--rail-sin) * -1)
+  );
+  opacity: calc(clamp(0, 1 + var(--d), 1) * clamp(0, (9 - var(--d)) / 2, 1));
+  transition:
+    transform 1000ms var(--ease-rail),
+    opacity 520ms ease-out;
+  outline-offset: 6px;
+}
+.rail-piece[data-passed='true'] {
+  pointer-events: none;
+}
+
+.rail-hanger {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: calc(var(--pw) * -0.0475);
+  overflow: visible;
+}
+
+.rail-photo {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--tn-accent-soft);
+  margin-top: -1px;
+}
+/* Flat / ghost shots: no card, let the garment sit on the paper */
+.rail-piece[data-cutout='true'] .rail-photo {
+  background: transparent;
+  margin-top: calc(var(--pw) * -0.1);
+}
+/* Blend modes cannot reach through the 3D scene, so the white studio
+ * backdrop is keyed out with the #tn-knockout SVG filter instead. */
+.rail-piece[data-cutout='true'] .rail-photo img {
+  object-fit: contain;
+  filter: url(#tn-knockout);
+}
+.rail-fog {
+  position: absolute;
+  inset: 0;
+  background: var(--tn-bg-page);
+  opacity: calc(clamp(0, var(--d), 1) * 0.2 + max(var(--d) - 1, 0) * 0.07);
+  transition: opacity 700ms ease-out;
+  pointer-events: none;
+}
+.rail-piece[data-cutout='true'] .rail-fog {
+  display: none;
+}
+
+@media (hover: hover) {
+  .rail-piece[data-front='true'] .rail-photo img {
+    transition: transform 900ms var(--ease-rail);
+  }
+  .rail-piece[data-front='true']:hover .rail-photo img {
+    transform: scale(1.025);
+  }
+}
+
+.rail-info {
+  position: absolute;
+  left: calc(var(--rail-x) + var(--pw) * 1.42);
+  right: 48px;
+  top: calc(var(--rail-y) + var(--pw) * 0.36);
+  max-width: 340px;
+}
+
+.rail-progress {
+  position: absolute;
+  left: 40px;
+  top: calc(var(--rail-y) + var(--pw) * 0.5);
+  height: calc(var(--pw) * 0.62);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.rail-progress-track {
+  position: relative;
+  flex: 1;
+  width: 1px;
+  background: var(--tn-border-strong);
+}
+.rail-progress-thumb {
+  position: absolute;
+  left: -1px;
+  width: 3px;
+  height: calc(100% / var(--rail-count));
+  background: var(--tn-fg-1);
+  transform: translateY(calc(var(--rail-index) * 100%));
+  transition: transform 700ms var(--ease-rail);
+}
+
+.rail-foot {
+  position: absolute;
+  left: 40px;
+  right: 40px;
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+@media (max-width: 767px) {
+  .rail-scroll {
+    --rail-step: 42vh;
+    --pw: min(64vw, calc((var(--stage-h) - 250px) * 0.64));
+    --rail-x: 40%;
+    --rail-y: 40px;
+  }
+  .rail-info {
+    left: 20px;
+    right: 20px;
+    top: calc(var(--rail-y) + var(--pw) * 1.5 + 26px);
+    max-width: none;
+  }
+  .rail-progress {
+    display: none;
+  }
+  .rail-foot {
+    left: 20px;
+    right: 20px;
+    bottom: 14px;
+  }
+}
+
+/* ── PDP: one piece on the rail, seen head-on ───────────────────────────────── */
+.hang-stage {
+  --hang-top: 48px;
+  --hang-w: min(100%, calc((100dvh - var(--tn-header-h) - 250px) * 0.75));
+  position: relative;
+}
+.hang-rail {
+  position: absolute;
+  left: -100vw;
+  right: 6%;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--tn-fg-1);
+}
+.hang-piece {
+  container-type: inline-size;
+  position: relative;
+  width: var(--hang-w);
+  margin: 0 auto;
+  color: var(--tn-fg-1);
+  transform-origin: 50% 0;
+}
+/* hook centre sits 4.75% of the piece width below the top of the hanger box */
+.hang-piece .rail-hanger {
+  margin-top: -4.75cqw;
+}
+@keyframes hang-settle {
+  0% {
+    transform: rotate(1.6deg);
+  }
+  45% {
+    transform: rotate(-0.7deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+.hang-piece[data-swing='true'] {
+  animation: hang-settle 900ms var(--ease-rail) both;
+}
+
+@media (max-width: 1023px) {
+  .hang-stage {
+    --hang-w: min(76%, 400px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-piece,
+  .rail-fog,
+  .rail-progress-thumb,
+  .rail-piece .rail-photo img {
+    transition: none;
+  }
+  .hang-piece[data-swing='true'] {
+    animation: none;
+  }
 }

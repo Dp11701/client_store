@@ -125,16 +125,15 @@ const Footer: React.FC = () => {
   }
 
   return (
-    <footer className="bg-[var(--tn-fg-1)] text-white">
+    <footer className="bg-[var(--tn-bg-page)] text-[var(--tn-fg-1)] border-t border-[var(--tn-border)]">
 
       {/* ── Newsletter section ─────────────────────────────────────────── */}
-      <div className="bg-[var(--tn-bg-page)] text-[var(--tn-fg-1)] py-16 px-6 md:px-12">
-        <div className="max-w-xl mx-auto text-center">
-          <p className="text-eyebrow text-[var(--tn-fg-2)] mb-4">Thiên Nga Store</p>
-          <h2 className="font-display italic text-[40px] text-[var(--tn-fg-1)] leading-tight mb-4">
-            Không bao giờ bỏ lỡ cơ hội
+      <div className="py-16 md:py-20 px-5 md:px-10 border-b border-[var(--tn-border)]">
+        <div className="max-w-[1400px] mx-auto"><div className="max-w-xl">
+          <h2 className="font-display font-medium text-[34px] md:text-[44px] text-[var(--tn-fg-1)] leading-[1.12] mb-4">
+            Không bỏ lỡ <em className="text-[var(--tn-fg-2)]">thiết kế mới</em>
           </h2>
-          <p className="text-[16px] text-[var(--tn-fg-2)] mb-8 leading-relaxed">
+          <p className="text-[15px] text-[var(--tn-fg-2)] mb-8 leading-relaxed max-w-[52ch]">
             Đăng ký nhận thông tin về bộ sưu tập mới, đợt ưu đãi đặc biệt và
             những câu chuyện từ phía sau sân khấu thời trang.
           </p>
@@ -142,30 +141,30 @@ const Footer: React.FC = () => {
           {status === 'success' ? (
             <div
               className={cn(
-                'max-w-md mx-auto rounded-sm border px-5 py-4',
+                'max-w-md rounded-button border px-5 py-4',
                 isMailWarningMessage(message)
-                  ? 'border-amber-300/50 bg-amber-50'
+                  ? 'border-[var(--tn-border-strong)] bg-[var(--tn-bg-surface)]'
                   : 'border-[var(--tn-success)]/30 bg-[var(--tn-success)]/5'
               )}
             >
               <p
                 className={cn(
                   'font-medium text-[15px] mb-1',
-                  isMailWarningMessage(message) ? 'text-amber-900' : 'text-[var(--tn-success)]'
+                  isMailWarningMessage(message) ? 'text-[var(--tn-fg-1)]' : 'text-[var(--tn-success)]'
                 )}
               >
                 {isMailWarningMessage(message)
-                  ? '⚠ Đăng ký ghi nhận — email chưa gửi'
-                  : '✓ Chào mừng đến Maison Letter'}
+                  ? 'Đã ghi nhận đăng ký, email chưa gửi được'
+                  : 'Chào mừng đến Maison Letter'}
               </p>
               <p className="text-[14px] text-[var(--tn-fg-2)] leading-relaxed">{message}</p>
             </div>
           ) : (
-            <form onSubmit={handleSubscribe} className="max-w-lg mx-auto">
+            <form onSubmit={handleSubscribe} className="max-w-lg">
               <div
                 className={cn(
                   'flex flex-col sm:flex-row sm:items-stretch gap-2 sm:gap-0',
-                  'rounded-button border bg-white shadow-sm overflow-hidden',
+                  'rounded-button border bg-[var(--tn-bg-surface)] overflow-hidden',
                   'transition-colors duration-fast',
                   status === 'error'
                     ? 'border-[var(--tn-danger)]'
@@ -199,7 +198,7 @@ const Footer: React.FC = () => {
                     'h-12 sm:h-[52px] shrink-0 whitespace-nowrap',
                     'px-6 sm:px-8',
                     'bg-[var(--tn-primary)] text-white',
-                    'font-body text-[13px] font-medium tracking-[0.06em]',
+                    'font-body text-[13.5px] font-medium',
                     'transition-colors duration-fast',
                     'hover:bg-[var(--tn-primary-hover)] active:bg-[var(--tn-primary-press)]',
                     'disabled:opacity-60 disabled:cursor-not-allowed',
@@ -221,19 +220,19 @@ const Footer: React.FC = () => {
               )}
             </form>
           )}
-        </div>
+        </div></div>
       </div>
 
       {/* ── Main footer ────────────────────────────────────────────────── */}
-      <div className="px-6 md:px-12 pt-16 pb-8">
-        <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-10 mb-16">
+      <div className="px-5 md:px-10 pt-14 pb-8">
+        <div className="max-w-[1400px] mx-auto"><div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-10 mb-16">
 
           {/* Brand column */}
           <div>
-            <div className="font-brand text-[26px] tracking-[0.18em] text-white mb-4 select-none">
+            <div className="font-brand text-[24px] tracking-[0.2em] text-[var(--tn-fg-1)] mb-4 select-none">
               THIÊN NGA
             </div>
-            <p className="text-[13px] text-white/60 leading-relaxed mb-6 max-w-[240px]">
+            <p className="text-[13px] text-[var(--tn-fg-2)] leading-relaxed mb-6 max-w-[260px]">
               Thương hiệu thời trang công sở phân khúc premium dành cho phụ nữ
               hiện đại. Chế tác thủ công tại Hà Nội.
             </p>
@@ -246,9 +245,9 @@ const Footer: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={label}
-                  className="w-8 h-8 rounded-circle border border-white/20
+                  className="w-9 h-9 rounded-circle border border-[var(--tn-border-strong)]
                              flex items-center justify-center
-                             text-white/60 hover:text-white hover:border-white/50
+                             text-[var(--tn-fg-2)] hover:text-[var(--tn-fg-1)] hover:border-[var(--tn-fg-1)]
                              transition-all duration-fast"
                 >
                   {icon}
@@ -260,7 +259,7 @@ const Footer: React.FC = () => {
           {/* Nav columns */}
           {NAV_COLUMNS.map((col) => (
             <div key={col.heading}>
-              <h3 className="text-[11px] font-semibold mb-5 uppercase tracking-[0.18em] text-white/40">
+              <h3 className="text-eyebrow mb-5 text-[var(--tn-fg-3)]">
                 {col.heading}
               </h3>
               <ul className="space-y-3">
@@ -268,7 +267,7 @@ const Footer: React.FC = () => {
                   <li key={label}>
                     <Link
                       href={href}
-                      className="text-[13px] text-white/60 hover:text-white transition-colors duration-fast"
+                      className="text-[13px] text-[var(--tn-fg-2)] hover:text-[var(--tn-fg-1)] transition-colors duration-fast"
                     >
                       {label}
                     </Link>
@@ -280,15 +279,15 @@ const Footer: React.FC = () => {
         </div>
 
         {/* Bottom strip */}
-        <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row
-                        items-center justify-between gap-4">
-          <p className="text-[11px] text-white/35 tracking-[0.06em]">
+        <div className="border-t border-[var(--tn-border)] pt-7 flex flex-col md:flex-row
+                        md:items-center justify-between gap-3">
+          <p className="text-eyebrow text-[var(--tn-fg-3)]">
             © 2026 Thiên Nga Store. Bảo lưu mọi quyền.
           </p>
-          <p className="text-[11px] text-white/35 tracking-[0.12em] uppercase">
-            VISA · MASTERCARD · MOMO · ZALOPAY · COD
+          <p className="text-eyebrow text-[var(--tn-fg-3)]">
+            Visa / Mastercard / MoMo / ZaloPay / COD
           </p>
-        </div>
+        </div></div>
       </div>
     </footer>
   );

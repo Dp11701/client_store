@@ -45,7 +45,7 @@ export function ImagePreviewLightbox({
         <img
           src={src}
           alt={alt}
-          className="w-full max-h-[80vh] object-contain bg-[#1a1414] border border-white/10"
+          className="w-full max-h-[80vh] object-contain bg-[#131313] border border-white/10"
         />
         {caption && (
           <figcaption className="mt-3 text-center text-[13px] text-white/85 leading-relaxed px-2">

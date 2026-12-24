@@ -29,9 +29,9 @@ type SortValue = 'newest' | 'oldest' | 'price-asc' | 'price-desc' | 'name';
 const SORT_OPTIONS: { value: SortValue; label: string }[] = [
   { value: 'newest',     label: 'Mới lưu nhất' },
   { value: 'oldest',     label: 'Cũ nhất' },
-  { value: 'price-asc',  label: 'Giá: Thấp → Cao' },
-  { value: 'price-desc', label: 'Giá: Cao → Thấp' },
-  { value: 'name',       label: 'Tên A → Z' },
+  { value: 'price-asc',  label: 'Giá thấp đến cao' },
+  { value: 'price-desc', label: 'Giá cao đến thấp' },
+  { value: 'name',       label: 'Tên A đến Z' },
 ];
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -101,8 +101,8 @@ export default function WishlistPage() {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1}
             d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
         </svg>
-        <h1 className="font-display italic text-[36px] text-[var(--tn-fg-1)] mb-3">
-          Chưa có sản phẩm yêu thích
+        <h1 className="font-display font-medium text-[38px] md:text-[52px] leading-[1.12] text-[var(--tn-fg-1)] mb-3">
+          Chưa có <em className="text-[var(--tn-fg-2)]">món yêu thích</em>
         </h1>
         <p className="text-[14px] text-[var(--tn-fg-2)] mb-8 max-w-xs leading-relaxed">
           Bấm vào biểu tượng trái tim trên sản phẩm để lưu vào danh sách yêu thích.
@@ -115,22 +115,21 @@ export default function WishlistPage() {
   }
 
   return (
-    <div className="bg-[var(--tn-bg-page)] min-h-screen pb-20 md:pb-0">
+    <div className="bg-[var(--tn-bg-page)] min-h-[100dvh] pb-20 md:pb-0">
 
       {/* ── Header ────────────────────────────────────────────────────────── */}
-      <div className="border-b border-[var(--tn-border)] px-6 md:px-12 pt-10 pb-8">
-        <p className="text-eyebrow text-[var(--tn-fg-2)] mb-3">YÊU THÍCH</p>
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 pt-10 md:pt-14">
         <div className="flex items-end justify-between gap-4 flex-wrap">
-          <h1 className="font-display italic text-[40px] md:text-[52px] text-[var(--tn-fg-1)] leading-tight">
-            Danh sách yêu thích
+          <h1 className="font-display font-medium text-[40px] md:text-[56px] leading-[1.1] text-[var(--tn-fg-1)]">
+            Danh sách <em className="text-[var(--tn-fg-2)]">yêu thích</em>
           </h1>
-          <p className="font-body text-[14px] text-[var(--tn-fg-3)] mb-2">
-            {wishlist.items.length} sản phẩm
+          <p className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--tn-fg-3)] pb-2 md:pb-3">
+            {String(wishlist.items.length).padStart(2, '0')} sản phẩm
           </p>
         </div>
       </div>
 
-      <div className="max-w-[1440px] mx-auto px-4 md:px-12 py-8">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 py-8">
 
         {/* ── Toolbar ── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
@@ -151,9 +150,9 @@ export default function WishlistPage() {
                   key={f}
                   onClick={() => setActiveFilter(f)}
                   className={cn(
-                    'px-4 py-2 text-[12px] font-body font-medium transition-all duration-fast rounded-button',
+                    'px-4 py-2 text-[12.5px] font-body transition-colors duration-fast rounded-pill',
                     activeFilter === f
-                      ? 'bg-[var(--tn-fg-1)] text-white'
+                      ? 'bg-[var(--tn-fg-1)] text-[var(--tn-bg-surface)] border border-[var(--tn-fg-1)]'
                       : 'border border-[var(--tn-border-strong)] text-[var(--tn-fg-2)] hover:border-[var(--tn-fg-1)] hover:text-[var(--tn-fg-1)]'
                   )}
                 >
@@ -202,7 +201,7 @@ export default function WishlistPage() {
         {/* ── Empty filter state ── */}
         {displayItems.length === 0 && (
           <div className="py-16 text-center">
-            <p className="font-display italic text-[24px] text-[var(--tn-fg-1)] mb-3">
+            <p className="font-display font-medium text-[24px] text-[var(--tn-fg-1)] mb-3">
               Không có sản phẩm phù hợp
             </p>
             <button
