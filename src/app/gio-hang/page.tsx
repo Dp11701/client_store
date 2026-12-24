@@ -4,9 +4,11 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { ArrowLeft, ArrowRight, Gift, Minus, Plus, Truck, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import EmptyState from '@/components/ui/EmptyState';
+import CheckoutSteps from '@/components/checkout/CheckoutSteps';
 import { useCartStore } from '@/store/cart';
 import { useAuthStore } from '@/store/auth';
 import { useCartHydrated } from '@/hooks/useCartHydrated';
@@ -24,11 +26,9 @@ function FreeShippingBar({
   const remain = FREE_SHIP_THRESHOLD - total;
 
   return (
-    <div className="bg-[var(--tn-bg-elevated)] border border-[var(--tn-border)] p-4 md:p-5 mb-6 md:mb-8">
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-[18px]" aria-hidden>
-          🚚
-        </span>
+    <div className="mb-8 md:mb-10">
+      <div className="flex items-center gap-2.5 mb-3">
+        <Truck size={17} strokeWidth={1.5} className="text-[var(--tn-fg-2)] shrink-0" aria-hidden />
         <p className="text-[13px] md:text-[14px] text-[var(--tn-fg-2)]">
           {freeShipping ? (
             <>
@@ -36,17 +36,17 @@ function FreeShippingBar({
             </>
           ) : (
             <>
-              Mua thêm <strong className="text-[var(--tn-fg-1)]">{formatVND(remain)}</strong> để được
-              miễn phí vận chuyển
+              Mua thêm <strong className="text-[var(--tn-fg-1)] font-medium font-mono">{formatVND(remain)}</strong> để
+              được miễn phí vận chuyển
             </>
           )}
         </p>
       </div>
-      <div className="h-[3px] bg-[var(--tn-border)] rounded-pill overflow-hidden">
+      <div className="h-px bg-[var(--tn-border-strong)]">
         <div
           className={cn(
-            'h-full rounded-pill transition-all duration-normal',
-            freeShipping ? 'bg-[var(--tn-success)] w-full' : 'bg-[var(--tn-accent)]'
+            'h-[2px] -translate-y-px transition-all duration-normal',
+            freeShipping ? 'bg-[var(--tn-success)] w-full' : 'bg-[var(--tn-fg-1)]'
           )}
           style={freeShipping ? undefined : { width: `${pct}%` }}
         />
@@ -55,46 +55,36 @@ function FreeShippingBar({
   );
 }
 
-function StepIndicator({ current }: Readonly<{ current: 0 | 1 | 2 }>) {
-  const steps = ['Giỏ hàng', 'Thông tin & vận chuyển', 'Thanh toán'] as const;
+function QuantityStepper({
+  quantity,
+  onChange,
+  compact = false,
+}: Readonly<{ quantity: number; onChange: (next: number) => void; compact?: boolean }>) {
+  const cell = compact ? 'w-8' : 'w-9';
   return (
-    <div className="flex items-center gap-0 mb-8 md:mb-10 overflow-x-auto pb-1">
-      {steps.map((label, i) => {
-        const active = i === current;
-        const completed = i < current;
-        return (
-          <React.Fragment key={label}>
-            <div className="flex flex-col items-center gap-1.5 flex-shrink-0 min-w-[72px]">
-              <div
-                className={cn(
-                  'w-7 h-7 rounded-circle flex items-center justify-center text-[12px] font-medium',
-                  active || completed
-                    ? 'bg-[var(--tn-fg-1)] text-white'
-                    : 'border border-[var(--tn-border-strong)] text-[var(--tn-fg-3)]'
-                )}
-              >
-                {completed ? '✓' : i + 1}
-              </div>
-              <span
-                className={cn(
-                  'text-[10px] md:text-[11px] tracking-[0.04em] text-center max-w-[100px] leading-tight',
-                  active ? 'text-[var(--tn-fg-1)] font-medium' : 'text-[var(--tn-fg-3)]'
-                )}
-              >
-                {label}
-              </span>
-            </div>
-            {i < steps.length - 1 && (
-              <div
-                className={cn(
-                  'flex-1 min-w-[24px] h-px mx-2 mb-5',
-                  i < current ? 'bg-[var(--tn-fg-1)]' : 'bg-[var(--tn-border-strong)]'
-                )}
-              />
-            )}
-          </React.Fragment>
-        );
-      })}
+    <div
+      className={cn(
+        'inline-flex items-center border border-[var(--tn-border-strong)] rounded-button overflow-hidden',
+        compact ? 'h-8' : 'h-10'
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onChange(quantity - 1)}
+        className={cn(cell, 'h-full flex items-center justify-center hover:bg-[var(--tn-bg-elevated)] transition-colors')}
+        aria-label="Giảm số lượng"
+      >
+        <Minus size={14} strokeWidth={1.5} aria-hidden />
+      </button>
+      <span className={cn(cell, 'text-center font-mono text-[13px]')}>{quantity}</span>
+      <button
+        type="button"
+        onClick={() => onChange(quantity + 1)}
+        className={cn(cell, 'h-full flex items-center justify-center hover:bg-[var(--tn-bg-elevated)] transition-colors')}
+        aria-label="Tăng số lượng"
+      >
+        <Plus size={14} strokeWidth={1.5} aria-hidden />
+      </button>
     </div>
   );
 }
@@ -112,9 +102,9 @@ function CartRow({ item }: Readonly<{ item: CartItem }>) {
   }
 
   return (
-    <tr className="border-b border-[var(--tn-border)] last:border-0 hover:bg-[var(--tn-bg-elevated)]/60 transition-colors">
-      <td className="p-4 align-top">
-        <div className="flex gap-4">
+    <tr className="border-b border-[var(--tn-border)]">
+      <td className="py-6 pr-4 align-top">
+        <div className="flex gap-5">
           <Link
             href={`/san-pham/${item.product.slug}`}
             className="relative w-[120px] h-[160px] flex-shrink-0 bg-[var(--tn-accent-soft)] overflow-hidden"
@@ -128,25 +118,24 @@ function CartRow({ item }: Readonly<{ item: CartItem }>) {
             />
           </Link>
           <div className="flex flex-col justify-center gap-1 min-w-0 py-1">
-            <p className="text-eyebrow text-[var(--tn-fg-2)]">{item.product.collection}</p>
             <Link
               href={`/san-pham/${item.product.slug}`}
-              className="font-display italic text-[18px] text-[var(--tn-fg-1)] hover:text-[var(--tn-primary)] transition-colors leading-snug"
+              className="font-display font-medium text-[22px] text-[var(--tn-fg-1)] hover:text-[var(--tn-fg-2)] transition-colors leading-[1.2]"
             >
               {item.product.title}
             </Link>
-            <p className="text-[13px] text-[var(--tn-fg-3)] mt-1">
-              <span className="text-[var(--tn-fg-2)]">Màu:</span> {item.color}
-            </p>
-            <p className="text-[13px] text-[var(--tn-fg-3)]">
-              <span className="text-[var(--tn-fg-2)]">Size:</span> {item.size}
-            </p>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-[11.5px]">
+              <dt className="uppercase tracking-[0.1em] text-[var(--tn-fg-3)]">Màu</dt>
+              <dd className="text-[var(--tn-fg-1)]">{item.color}</dd>
+              <dt className="uppercase tracking-[0.1em] text-[var(--tn-fg-3)]">Size</dt>
+              <dd className="text-[var(--tn-fg-1)]">{item.size}</dd>
+            </dl>
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
               <button
                 type="button"
                 onClick={saveToWishlist}
                 disabled={inWishlist}
-                className="text-[12px] text-[var(--tn-fg-3)] hover:text-[var(--tn-primary)] transition-colors underline underline-offset-2 disabled:opacity-50"
+                className="text-[12px] text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] transition-colors underline underline-offset-2 disabled:opacity-50"
               >
                 {inWishlist ? 'Đã lưu yêu thích' : 'Lưu vào yêu thích'}
               </button>
@@ -161,32 +150,12 @@ function CartRow({ item }: Readonly<{ item: CartItem }>) {
         </div>
       </td>
 
-      <td className="p-4 text-center align-middle">
-        <div className="inline-flex items-center border border-[var(--tn-border-strong)] h-10">
-          <button
-            type="button"
-            onClick={() => updateQuantity(item.id, item.quantity - 1)}
-            className="w-9 h-full flex items-center justify-center hover:bg-[var(--tn-bg-elevated)] text-[18px]"
-            aria-label="Giảm số lượng"
-          >
-            −
-          </button>
-          <span className="w-9 text-center text-[14px] font-medium">{item.quantity}</span>
-          <button
-            type="button"
-            onClick={() => updateQuantity(item.id, item.quantity + 1)}
-            className="w-9 h-full flex items-center justify-center hover:bg-[var(--tn-bg-elevated)] text-[18px]"
-            aria-label="Tăng số lượng"
-          >
-            +
-          </button>
-        </div>
+      <td className="py-6 px-4 text-center align-middle">
+        <QuantityStepper quantity={item.quantity} onChange={(q) => updateQuantity(item.id, q)} />
       </td>
 
-      <td className="p-4 text-right align-middle whitespace-nowrap">
-        <span className="text-[14px] font-semibold text-[var(--tn-fg-1)]">
-          {formatVND(lineTotal)}
-        </span>
+      <td className="py-6 pl-4 text-right align-middle whitespace-nowrap font-mono">
+        <span className="text-[13.5px] text-[var(--tn-fg-1)]">{formatVND(lineTotal)}</span>
         {item.product.originalPrice && lineOriginal > lineTotal && (
           <p className="text-[12px] text-[var(--tn-fg-3)] line-through mt-0.5">
             {formatVND(lineOriginal)}
@@ -194,28 +163,25 @@ function CartRow({ item }: Readonly<{ item: CartItem }>) {
         )}
       </td>
 
-      <td className="p-4 align-middle">
+      <td className="py-6 pl-3 align-middle">
         <button
           type="button"
           onClick={() => removeItem(item.id)}
-          className="w-8 h-8 flex items-center justify-center hover:bg-[var(--tn-bg-elevated)] text-[var(--tn-fg-3)] hover:text-[var(--tn-danger)] transition-colors"
+          className="w-8 h-8 flex items-center justify-center rounded-circle hover:bg-[var(--tn-bg-elevated)] text-[var(--tn-fg-3)] hover:text-[var(--tn-danger)] transition-colors"
           aria-label={`Xóa ${item.product.title}`}
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <X size={16} strokeWidth={1.5} aria-hidden />
         </button>
       </td>
     </tr>
   );
 }
 
-/** Mobile cart row — design M04 */
 function CartRowMobile({ item }: Readonly<{ item: CartItem }>) {
   const { removeItem, updateQuantity } = useCartStore();
 
   return (
-    <div className="flex gap-3 py-4 border-b border-[var(--tn-border)] last:border-0">
+    <div className="flex gap-4 py-5 border-b border-[var(--tn-border)]">
       <Link
         href={`/san-pham/${item.product.slug}`}
         className="relative w-[88px] h-[118px] flex-shrink-0 bg-[var(--tn-accent-soft)] overflow-hidden"
@@ -225,34 +191,16 @@ function CartRowMobile({ item }: Readonly<{ item: CartItem }>) {
       <div className="flex-1 min-w-0 flex flex-col">
         <Link
           href={`/san-pham/${item.product.slug}`}
-          className="font-display italic text-[16px] text-[var(--tn-fg-1)] leading-snug line-clamp-2"
+          className="font-display font-medium text-[19px] text-[var(--tn-fg-1)] leading-[1.2] line-clamp-2"
         >
           {item.product.title}
         </Link>
-        <p className="text-[12px] text-[var(--tn-fg-3)] mt-1">
-          {item.color} · Size {item.size}
+        <p className="font-mono text-[11px] text-[var(--tn-fg-3)] mt-1.5">
+          {item.color} / Size {item.size}
         </p>
         <div className="flex items-center justify-between mt-auto pt-3">
-          <div className="inline-flex items-center border border-[var(--tn-border-strong)] h-8">
-            <button
-              type="button"
-              onClick={() => updateQuantity(item.id, item.quantity - 1)}
-              className="w-8 h-full text-[16px]"
-              aria-label="Giảm"
-            >
-              −
-            </button>
-            <span className="w-7 text-center text-[13px] font-medium">{item.quantity}</span>
-            <button
-              type="button"
-              onClick={() => updateQuantity(item.id, item.quantity + 1)}
-              className="w-8 h-full text-[16px]"
-              aria-label="Tăng"
-            >
-              +
-            </button>
-          </div>
-          <span className="text-[14px] font-semibold text-[var(--tn-fg-1)]">
+          <QuantityStepper compact quantity={item.quantity} onChange={(q) => updateQuantity(item.id, q)} />
+          <span className="font-mono text-[13px] text-[var(--tn-fg-1)]">
             {formatVND(item.product.price * item.quantity)}
           </span>
         </div>
@@ -261,9 +209,9 @@ function CartRowMobile({ item }: Readonly<{ item: CartItem }>) {
         type="button"
         onClick={() => removeItem(item.id)}
         className="self-start p-1 text-[var(--tn-fg-3)] hover:text-[var(--tn-danger)]"
-        aria-label="Xóa"
+        aria-label={`Xóa ${item.product.title}`}
       >
-        ×
+        <X size={16} strokeWidth={1.5} aria-hidden />
       </button>
     </div>
   );
@@ -305,9 +253,9 @@ export default function CartPage() {
   if (cart.items.length === 0) {
     return (
       <EmptyState
-        eyebrow="Bước 1 / 3"
-        title="Giỏ hàng trống"
-        description="Vẫn còn chỗ cho một chiếc đầm mới ♡"
+        title="Giỏ hàng"
+        accent="đang trống"
+        description="Chọn một thiết kế trên thanh treo, nó sẽ nằm ở đây chờ bạn."
         actionLabel="Khám phá danh mục"
         actionHref="/danh-muc"
       />
@@ -316,65 +264,58 @@ export default function CartPage() {
 
   return (
     <div className="bg-[var(--tn-bg-page)] pb-28 md:pb-0">
-      <div className="max-w-[1440px] mx-auto px-6 md:px-12 py-8 md:py-14">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 py-8 md:py-14">
+        <CheckoutSteps current={1} className="mb-8 md:mb-12 max-w-[560px]" />
 
-        <div className="mb-6 md:mb-8">
-          <p className="text-eyebrow text-[var(--tn-fg-2)] mb-2">Bước 1 / 3</p>
-          <h1 className="font-display italic text-[36px] md:text-[40px] text-[var(--tn-fg-1)] leading-tight mb-1">
-            Giỏ hàng của bạn
+        <div className="flex items-end justify-between gap-6 mb-8 md:mb-10">
+          <h1 className="font-display font-medium text-[40px] md:text-[56px] leading-[1.1] text-[var(--tn-fg-1)]">
+            Giỏ hàng <em className="text-[var(--tn-fg-2)]">của bạn</em>
           </h1>
-          <p className="text-[14px] text-[var(--tn-fg-3)]">
-            {summary.itemCount} sản phẩm · Vẫn còn chỗ cho một chiếc đầm nữa ♡
+          <p className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--tn-fg-3)] pb-2 md:pb-3 whitespace-nowrap">
+            {String(summary.itemCount).padStart(2, '0')} sản phẩm
           </p>
         </div>
 
-        <StepIndicator current={0} />
         <FreeShippingBar total={summary.subtotal} freeShipping={summary.freeShipping} />
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-8 lg:gap-10 items-start">
-
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-10 lg:gap-16 items-start">
           <div>
             {/* Desktop table */}
-            <div className="hidden md:block bg-[var(--tn-bg-surface)] border border-[var(--tn-border)]">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b border-[var(--tn-border)]">
-                    <th className="p-4 text-[11px] uppercase tracking-[0.14em] text-[var(--tn-fg-3)] font-medium">
-                      Sản phẩm
-                    </th>
-                    <th className="p-4 text-[11px] uppercase tracking-[0.14em] text-[var(--tn-fg-3)] font-medium text-center">
-                      Số lượng
-                    </th>
-                    <th className="p-4 text-[11px] uppercase tracking-[0.14em] text-[var(--tn-fg-3)] font-medium text-right">
-                      Thành tiền
-                    </th>
-                    <th className="p-4 w-12" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {cart.items.map((item) => (
-                    <CartRow key={item.id} item={item} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <table className="hidden md:table w-full text-left">
+              <thead>
+                <tr className="border-b border-[var(--tn-border-strong)] font-mono text-[10.5px] uppercase tracking-[0.14em] text-[var(--tn-fg-3)]">
+                  <th className="pb-3 pr-4 font-normal">Sản phẩm</th>
+                  <th className="pb-3 px-4 font-normal text-center">Số lượng</th>
+                  <th className="pb-3 pl-4 font-normal text-right">Thành tiền</th>
+                  <th className="pb-3 w-11" />
+                </tr>
+              </thead>
+              <tbody>
+                {cart.items.map((item) => (
+                  <CartRow key={item.id} item={item} />
+                ))}
+              </tbody>
+            </table>
 
             {/* Mobile list */}
-            <div className="md:hidden bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] px-4">
+            <div className="md:hidden border-t border-[var(--tn-border-strong)]">
               {cart.items.map((item) => (
                 <CartRowMobile key={item.id} item={item} />
               ))}
             </div>
 
             {/* Gift wrap */}
-            <div className="mt-4 border border-[var(--tn-border)] bg-[var(--tn-bg-surface)] p-4 md:p-5 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-[14px] font-medium text-[var(--tn-fg-1)]">
-                  🎁 Gói quà hoàng gia · <span className="text-[var(--tn-success)]">Miễn phí</span>
-                </p>
-                <p className="text-[12px] text-[var(--tn-fg-3)] mt-1 leading-relaxed">
-                  Hộp lụa kèm thiệp viết tay theo phong cách của bạn.
-                </p>
+            <div className="py-5 md:py-6 border-b border-[var(--tn-border)] flex items-center justify-between gap-4">
+              <div className="flex gap-3.5">
+                <Gift size={18} strokeWidth={1.5} className="text-[var(--tn-fg-2)] mt-0.5 shrink-0" aria-hidden />
+                <div>
+                  <p className="text-[14px] font-medium text-[var(--tn-fg-1)]">
+                    Gói quà hoàng gia <span className="font-normal text-[var(--tn-success)] ml-1.5">Miễn phí</span>
+                  </p>
+                  <p className="text-[12.5px] text-[var(--tn-fg-3)] mt-1 leading-relaxed">
+                    Hộp lụa kèm thiệp viết tay theo phong cách của bạn.
+                  </p>
+                </div>
               </div>
               <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
                 <input
@@ -383,26 +324,31 @@ export default function CartPage() {
                   checked={cart.giftWrap}
                   onChange={(e) => cart.setGiftWrap(e.target.checked)}
                 />
-                <div className="w-11 h-6 bg-[var(--tn-border)] rounded-pill peer-checked:bg-[var(--tn-primary)] transition-colors" />
-                <div className="absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-circle shadow peer-checked:translate-x-5 transition-transform" />
+                <span className="sr-only">Bật gói quà</span>
+                <div className="w-11 h-6 bg-[var(--tn-border-strong)] rounded-pill peer-checked:bg-[var(--tn-fg-1)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--tn-fg-1)] transition-colors" />
+                <div className="absolute left-0.5 top-0.5 w-5 h-5 bg-[var(--tn-bg-surface)] rounded-circle peer-checked:translate-x-5 transition-transform" />
               </label>
             </div>
 
             <Link
               href="/"
-              className="inline-block mt-5 text-[13px] text-[var(--tn-fg-2)] hover:text-[var(--tn-fg-1)] transition-colors"
+              className="inline-flex items-center gap-2 mt-6 text-[13px] text-[var(--tn-fg-2)] hover:text-[var(--tn-fg-1)] transition-colors"
             >
-              ← Tiếp tục mua sắm
+              <ArrowLeft size={15} strokeWidth={1.5} aria-hidden />
+              Tiếp tục mua sắm
             </Link>
           </div>
 
           {/* Summary */}
-          <div className="lg:sticky lg:top-24">
-            <div className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-6">
-              <h2 className="text-[16px] font-semibold text-[var(--tn-fg-1)] mb-6">Tóm tắt đơn hàng</h2>
+          <div className="lg:sticky lg:top-[calc(var(--tn-header-h)+24px)]">
+            <div className="bg-[var(--tn-bg-surface)] p-6 md:p-7">
+              <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-6">
+                Tóm tắt đơn hàng
+              </h2>
 
               <div className="flex gap-2 mb-2">
                 <Input
+                  aria-label="Mã giảm giá"
                   placeholder="Mã giảm giá"
                   value={voucherInput}
                   onChange={(e) => {
@@ -423,32 +369,30 @@ export default function CartPage() {
                 </Button>
               </div>
               {voucherError && (
-                <p className="text-[11px] text-red-500 mb-3 font-body">{voucherError}</p>
+                <p className="text-[12px] text-[var(--tn-danger)] mb-3 font-body">{voucherError}</p>
               )}
 
               {cart.appliedVoucher && summary.voucherDiscount > 0 && (
-                <div className="mb-5 flex items-center gap-2 px-[10px] py-[6px] border border-dashed border-[var(--tn-primary)] text-[var(--tn-primary)] text-[11px] font-medium w-fit rounded-button">
+                <div className="mb-5 mt-3 inline-flex items-center gap-2 pl-3 pr-2 py-[5px] border border-[var(--tn-fg-1)] text-[var(--tn-fg-1)] font-mono text-[11px] rounded-pill">
                   <span>
-                    {cart.appliedVoucher} · -{formatVND(summary.voucherDiscount)}
+                    {cart.appliedVoucher} -{formatVND(summary.voucherDiscount)}
                   </span>
                   <button
                     type="button"
                     onClick={() => cart.clearVoucher()}
-                    className="opacity-60 hover:opacity-100 ml-1"
+                    className="opacity-60 hover:opacity-100"
                     aria-label="Bỏ mã"
                   >
-                    ×
+                    <X size={13} strokeWidth={1.5} aria-hidden />
                   </button>
                 </div>
               )}
 
-              <div className="space-y-3 pb-6 border-b border-[var(--tn-border)] text-[14px]">
+              <div className="space-y-3 pt-4 pb-6 border-b border-[var(--tn-border)] text-[14px]">
                 <div className="flex justify-between items-baseline gap-4">
                   <span className="text-[var(--tn-fg-2)]">Tạm tính</span>
-                  <div className="text-right">
-                    <span className="font-medium text-[var(--tn-fg-1)]">
-                      {formatVND(summary.subtotal)}
-                    </span>
+                  <div className="text-right font-mono text-[13px]">
+                    <span className="text-[var(--tn-fg-1)]">{formatVND(summary.subtotal)}</span>
                     {summary.productSavings > 0 && (
                       <p className="text-[12px] text-[var(--tn-fg-3)] line-through mt-0.5">
                         {formatVND(summary.originalSubtotal)}
@@ -457,19 +401,20 @@ export default function CartPage() {
                   </div>
                 </div>
                 {summary.voucherDiscount > 0 && (
-                  <div className="flex justify-between">
+                  <div className="flex justify-between items-baseline">
                     <span className="text-[var(--tn-fg-2)]">Voucher</span>
-                    <span className="text-[var(--tn-success)] font-medium">
+                    <span className="font-mono text-[13px] text-[var(--tn-success)]">
                       -{formatVND(summary.voucherDiscount)}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between">
+                <div className="flex justify-between items-baseline">
                   <span className="text-[var(--tn-fg-2)]">Vận chuyển</span>
                   <span
                     className={cn(
-                      'font-medium',
-                      summary.freeShipping ? 'text-[var(--tn-success)]' : 'text-[var(--tn-fg-1)]'
+                      summary.freeShipping
+                        ? 'text-[var(--tn-success)]'
+                        : 'font-mono text-[13px] text-[var(--tn-fg-1)]'
                     )}
                   >
                     {summary.freeShipping ? 'Miễn phí' : formatVND(summary.shipping)}
@@ -480,7 +425,7 @@ export default function CartPage() {
               <div className="pt-6 mb-2">
                 <div className="flex justify-between items-baseline">
                   <span className="text-[15px] font-medium text-[var(--tn-fg-1)]">Tổng cộng</span>
-                  <span className="font-display italic text-[28px] text-[var(--tn-primary)] leading-none">
+                  <span className="font-mono text-[22px] text-[var(--tn-fg-1)] leading-none">
                     {formatVND(summary.total)}
                   </span>
                 </div>
@@ -493,28 +438,32 @@ export default function CartPage() {
 
               <Link href="/thanh-toan" className="block mt-6">
                 <Button variant="primary" size="lg" fullWidth>
-                  Tiến hành thanh toán →
+                  <span className="inline-flex items-center gap-2.5">
+                    Tiến hành thanh toán
+                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
+                  </span>
                 </Button>
               </Link>
 
-              <p className="text-[11px] text-[var(--tn-fg-3)] text-center mt-4">
-                Thanh toán bảo mật bởi VISA · MoMo · ZaloPay
+              <p className="text-[11.5px] text-[var(--tn-fg-3)] text-center mt-4">
+                Thanh toán bảo mật qua VISA, MoMo, ZaloPay
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile sticky — M04 */}
-      <div className="md:hidden fixed bottom-14 left-0 right-0 z-30 bg-[var(--tn-bg-surface)] border-t border-[var(--tn-border)] px-4 py-3 flex items-center justify-between gap-4 shadow-[0_-4px_24px_rgba(42,37,32,0.08)]">
+      {/* Mobile sticky total. The bottom nav is hidden on this page, so it sits on the screen edge. */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--tn-bg-page)] border-t border-[var(--tn-border)] px-5 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))] flex items-center justify-between gap-4">
         <div>
-          <p className="text-[11px] text-[var(--tn-fg-3)] uppercase tracking-[0.1em]">Tổng cộng</p>
-          <p className="font-display italic text-[22px] text-[var(--tn-primary)] leading-none">
-            {formatVND(summary.total)}
-          </p>
+          <p className="font-mono text-[10px] text-[var(--tn-fg-3)] uppercase tracking-[0.12em] mb-1">Tổng cộng</p>
+          <p className="font-mono text-[17px] text-[var(--tn-fg-1)] leading-none">{formatVND(summary.total)}</p>
         </div>
-        <Button variant="primary" size="md" className="!px-6" onClick={() => router.push('/thanh-toan')}>
-          Thanh toán →
+        <Button variant="primary" size="md" onClick={() => router.push('/thanh-toan')}>
+          <span className="inline-flex items-center gap-2">
+            Thanh toán
+            <ArrowRight size={15} strokeWidth={1.5} aria-hidden />
+          </span>
         </Button>
       </div>
     </div>

@@ -23,7 +23,7 @@ export function StylistPromoCard({
     <div
       className={cn(
         'relative overflow-hidden rounded-[var(--tn-radius-lg)] border border-[var(--tn-border-strong)]',
-        'bg-[#2b1f1f] text-white p-5 sm:p-6',
+        'bg-[#131313] text-white p-5 sm:p-6',
         className
       )}
     >
@@ -50,7 +50,7 @@ export function StylistPromoCard({
           <button
             type="button"
             onClick={onSizeAdvice}
-            className="flex-1 px-4 py-3 text-[13px] font-medium bg-white text-[#2b1f1f] hover:bg-[var(--tn-accent-soft)] transition-colors"
+            className="flex-1 px-4 py-3 text-[13px] font-medium bg-white text-[#131313] hover:bg-[var(--tn-accent-soft)] transition-colors"
           >
             Tư vấn size cho tôi
           </button>

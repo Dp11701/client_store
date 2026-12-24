@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Button, { buttonVariants } from '@/components/ui/Button';
 import Link from 'next/link';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import Input from '@/components/ui/Input';
 import { useAuthStore } from '@/store/auth';
 import { useCartStore } from '@/store/cart';
@@ -49,10 +50,10 @@ const TABS: { id: Tab; label: string }[] = [
 function InfoRow({ label, value }: Readonly<{ label: string; value: string }>) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-4 py-3 border-b border-[var(--tn-border)] last:border-0">
-      <dt className="text-[11px] font-body uppercase tracking-[0.12em] text-[var(--tn-fg-3)] sm:w-36 shrink-0">
+      <dt className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--tn-fg-3)] sm:w-36 shrink-0">
         {label}
       </dt>
-      <dd className="text-[14px] font-body text-[var(--tn-fg-1)] break-words">{value || '—'}</dd>
+      <dd className="text-[14px] font-body text-[var(--tn-fg-1)] break-words">{value || 'Chưa có'}</dd>
     </div>
   );
 }
@@ -62,22 +63,23 @@ function OrderCard({ order, defaultOpen = false }: Readonly<{ order: MyOrderSumm
   const status = formatOrderStatus(order.orderStatus, order.paymentStatus);
   const date = order.createdAt
     ? new Date(order.createdAt).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' })
-    : '—';
+    : 'Chưa rõ';
   const addr = order.shippingAddress;
 
   return (
-    <article className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)]">
+    <article className="bg-[var(--tn-bg-surface)]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
         className="w-full p-5 md:p-6 text-left flex flex-wrap items-start justify-between gap-4"
       >
         <div className="min-w-0">
-          <p className="font-body text-[14px] font-semibold text-[var(--tn-fg-1)]">
+          <p className="font-mono text-[13px] text-[var(--tn-fg-1)]">
             #{order.orderCode}
           </p>
           <p className="text-[12px] text-[var(--tn-fg-3)] font-body mt-1">
-            {date} · {order.items.length} sản phẩm
+            {date}, {order.items.length} sản phẩm
           </p>
           <div className="flex gap-2 mt-3 overflow-x-auto">
             {order.items.slice(0, 5).map((item, i) => (
@@ -93,11 +95,19 @@ function OrderCard({ order, defaultOpen = false }: Readonly<{ order: MyOrderSumm
           </div>
         </div>
         <div className="text-right shrink-0">
-          <p className="font-body text-[15px] font-semibold text-[var(--tn-fg-1)]">
+          <p className="font-mono text-[14px] text-[var(--tn-fg-1)]">
             {formatVND(order.total)}
           </p>
           <p className={cn('text-[12px] font-body mt-1', orderStatusColor(status))}>{status}</p>
-          <p className="text-[11px] text-[var(--tn-fg-3)] mt-2">{open ? 'Thu gọn ▲' : 'Chi tiết ▼'}</p>
+          <p className="inline-flex items-center gap-1 text-[11.5px] text-[var(--tn-fg-3)] mt-2">
+            {open ? 'Thu gọn' : 'Chi tiết'}
+            <ChevronDown
+              size={13}
+              strokeWidth={1.5}
+              className={cn('transition-transform duration-fast', open && 'rotate-180')}
+              aria-hidden
+            />
+          </p>
         </div>
       </button>
 
@@ -110,7 +120,7 @@ function OrderCard({ order, defaultOpen = false }: Readonly<{ order: MyOrderSumm
             />
             <InfoRow
               label="Vận chuyển"
-              value={SHIPPING_METHOD_LABELS[order.shippingMethod ?? ''] ?? order.shippingMethod ?? '—'}
+              value={SHIPPING_METHOD_LABELS[order.shippingMethod ?? ''] ?? order.shippingMethod ?? 'Chưa rõ'}
             />
             {order.transferContent && (
               <InfoRow label="Nội dung CK" value={order.transferContent} />
@@ -118,18 +128,18 @@ function OrderCard({ order, defaultOpen = false }: Readonly<{ order: MyOrderSumm
             {order.voucherCode && (
               <InfoRow
                 label="Voucher"
-                value={`${order.voucherCode}${order.voucherDiscount ? ` (−${formatVND(order.voucherDiscount)})` : ''}`}
+                value={`${order.voucherCode}${order.voucherDiscount ? ` (-${formatVND(order.voucherDiscount)})` : ''}`}
               />
             )}
           </dl>
 
           {addr && (
             <div>
-              <p className="text-[11px] font-body uppercase tracking-[0.12em] text-[var(--tn-fg-3)] mb-2">
+              <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--tn-fg-3)] mb-2">
                 Địa chỉ giao hàng
               </p>
               <p className="text-[14px] text-[var(--tn-fg-1)] font-body">
-                {order.customer.name} · {order.customer.phone}
+                {order.customer.name}, {order.customer.phone}
               </p>
               <p className="text-[13px] text-[var(--tn-fg-2)] font-body mt-1">
                 {addr.address}, {addr.ward}, {addr.district}, {addr.province}
@@ -138,7 +148,7 @@ function OrderCard({ order, defaultOpen = false }: Readonly<{ order: MyOrderSumm
           )}
 
           <div>
-            <p className="text-[11px] font-body uppercase tracking-[0.12em] text-[var(--tn-fg-3)] mb-3">
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--tn-fg-3)] mb-3">
               Sản phẩm
             </p>
             <ul className="space-y-3">
@@ -150,13 +160,13 @@ function OrderCard({ order, defaultOpen = false }: Readonly<{ order: MyOrderSumm
                     ) : null}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-medium text-[var(--tn-fg-1)] truncate">{item.title}</p>
-                    <p className="text-[12px] text-[var(--tn-fg-3)]">
-                      {[item.color, item.size].filter(Boolean).join(' · ')}
-                      {item.quantity > 1 ? ` · x${item.quantity}` : ''}
+                    <p className="font-display font-medium text-[17px] leading-[1.2] text-[var(--tn-fg-1)] truncate">{item.title}</p>
+                    <p className="font-mono text-[11px] text-[var(--tn-fg-3)] mt-0.5">
+                      {[item.color, item.size].filter(Boolean).join(' / ')}
+                      {item.quantity > 1 ? ` x${item.quantity}` : ''}
                     </p>
                   </div>
-                  <p className="text-[13px] font-medium shrink-0">
+                  <p className="font-mono text-[12.5px] text-[var(--tn-fg-1)] shrink-0">
                     {formatVND(item.price * item.quantity)}
                   </p>
                 </li>
@@ -168,13 +178,13 @@ function OrderCard({ order, defaultOpen = false }: Readonly<{ order: MyOrderSumm
             {order.subtotal != null && (
               <div className="flex justify-between text-[var(--tn-fg-2)]">
                 <span>Tạm tính</span>
-                <span>{formatVND(order.subtotal)}</span>
+                <span className="font-mono text-[12.5px]">{formatVND(order.subtotal)}</span>
               </div>
             )}
             {order.voucherDiscount != null && order.voucherDiscount > 0 && (
               <div className="flex justify-between text-[var(--tn-success)]">
                 <span>Giảm giá</span>
-                <span>−{formatVND(order.voucherDiscount)}</span>
+                <span>-{formatVND(order.voucherDiscount)}</span>
               </div>
             )}
             {order.shippingCost != null && (
@@ -186,17 +196,17 @@ function OrderCard({ order, defaultOpen = false }: Readonly<{ order: MyOrderSumm
             {order.taxAmount != null && order.taxAmount > 0 && (
               <div className="flex justify-between text-[var(--tn-fg-2)]">
                 <span>Thuế VAT</span>
-                <span>{formatVND(order.taxAmount)}</span>
+                <span className="font-mono text-[12.5px]">{formatVND(order.taxAmount)}</span>
               </div>
             )}
-            <div className="flex justify-between font-semibold text-[var(--tn-fg-1)] pt-1">
+            <div className="flex justify-between font-medium text-[var(--tn-fg-1)] pt-1">
               <span>Tổng cộng</span>
-              <span>{formatVND(order.total)}</span>
+              <span className="font-mono text-[12.5px]">{formatVND(order.total)}</span>
             </div>
           </div>
 
           {order.note && (
-            <p className="text-[12px] text-[var(--tn-fg-2)] font-body italic">
+            <p className="text-[12.5px] text-[var(--tn-fg-2)] font-body">
               Ghi chú: {order.note}
             </p>
           )}
@@ -282,35 +292,27 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="bg-[var(--tn-bg-page)] min-h-screen pb-20 md:pb-0">
-      <div className="border-b border-[var(--tn-border)] px-6 md:px-12 pt-10 pb-0">
-        <div className="flex items-center gap-5 mb-6">
-          <div className="w-14 h-14 rounded-full bg-[var(--tn-accent-soft)] flex items-center justify-center shrink-0">
-            <span className="font-display italic text-[28px] text-[var(--tn-fg-1)]">
-              {user.name.charAt(0)}
-            </span>
-          </div>
-          <div className="min-w-0">
-            <h1 className="font-display italic text-[28px] md:text-[36px] text-[var(--tn-fg-1)] leading-tight truncate">
-              {user.name}
-            </h1>
-            <p className="text-[12px] text-[var(--tn-fg-3)] font-body mt-0.5">
-              Thành viên từ {memberDate} · Hạng {getTierLabel(tier)}
-              {user.profileCompleted ? '' : ' · Chưa hoàn thiện hồ sơ'}
-            </p>
-          </div>
-        </div>
+    <div className="bg-[var(--tn-bg-page)] min-h-[100dvh] pb-20 md:pb-0">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 pt-10 md:pt-14">
+        <h1 className="font-display font-medium text-[40px] md:text-[56px] leading-[1.1] text-[var(--tn-fg-1)] break-words">
+          Xin chào, <em className="text-[var(--tn-fg-2)]">{user.name}</em>
+        </h1>
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--tn-fg-3)] mt-4">
+          Thành viên từ {memberDate} / Hạng {getTierLabel(tier)}
+          {user.profileCompleted ? '' : ' / Chưa hoàn thiện hồ sơ'}
+        </p>
 
-        <nav className="flex gap-0 overflow-x-auto" aria-label="Tài khoản">
+        <nav className="flex gap-2 overflow-x-auto mt-8 md:mt-10 pb-1" aria-label="Tài khoản">
           {TABS.map(({ id, label }) => (
             <button
               key={id}
+              type="button"
               onClick={() => setTab(id)}
               className={cn(
-                'px-5 py-3 text-[12px] font-body font-medium whitespace-nowrap border-b-2 transition-colors duration-fast',
+                'px-4 py-2 text-[12.5px] whitespace-nowrap border rounded-pill transition-colors duration-fast',
                 tab === id
-                  ? 'border-[var(--tn-fg-1)] text-[var(--tn-fg-1)]'
-                  : 'border-transparent text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)]',
+                  ? 'bg-[var(--tn-fg-1)] text-[var(--tn-bg-surface)] border-[var(--tn-fg-1)]'
+                  : 'border-[var(--tn-border-strong)] text-[var(--tn-fg-2)] hover:border-[var(--tn-fg-1)] hover:text-[var(--tn-fg-1)]',
               )}
               aria-current={tab === id ? 'page' : undefined}
             >
@@ -320,56 +322,55 @@ export default function AccountPage() {
         </nav>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 md:px-12 py-8">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 py-8 md:py-12">
+      <div className="max-w-[920px]">
         {tab === 'overview' && (
-          <div className="space-y-8">
+          <div className="space-y-12 md:space-y-14">
             {/* Tổng hợp đơn hàng */}
             <section>
-              <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-4">
+              <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-4">
                 Tổng hợp đơn hàng
               </h2>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-6 border-t border-[var(--tn-border-strong)]">
                 {[
                   { label: 'Tổng đơn', value: String(orderStats.totalOrders) },
                   { label: 'Đã chi tiêu', value: formatVND(orderStats.totalSpent) },
                   { label: 'Chờ thanh toán', value: String(orderStats.pendingPayment) },
                   { label: 'Sản phẩm đã mua', value: String(orderStats.totalItems) },
                 ].map(({ label, value }) => (
-                  <div
-                    key={label}
-                    className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-4 md:p-5"
-                  >
-                    <p className="font-display italic text-[22px] md:text-[28px] text-[var(--tn-fg-1)] leading-none mb-1 truncate">
+                  <div key={label} className="py-5 flex flex-col-reverse gap-2 min-w-0">
+                    <dt className="font-mono text-[10.5px] text-[var(--tn-fg-3)] uppercase tracking-[0.12em]">
+                      {label}
+                    </dt>
+                    <dd className="font-display font-medium text-[30px] md:text-[36px] text-[var(--tn-fg-1)] leading-none truncate">
                       {value}
-                    </p>
-                    <p className="text-[10px] md:text-[11px] font-body text-[var(--tn-fg-3)] uppercase tracking-[0.12em]">
-                      {label}
-                    </p>
+                    </dd>
                   </div>
                 ))}
-              </div>
-              <div className="grid grid-cols-3 gap-3 mt-3">
+              </dl>
+              <dl className="grid sm:grid-cols-2 gap-x-12 border-t border-[var(--tn-border)]">
                 {[
-                  { label: 'Đang xử lý', value: orderStats.inProgress },
-                  { label: 'Đã giao', value: orderStats.delivered },
-                  { label: 'Giá trị TB/đơn', value: formatVND(orderStats.avgOrderValue) },
+                  { label: 'Đang xử lý', value: String(orderStats.inProgress) },
+                  { label: 'Đã giao', value: String(orderStats.delivered) },
+                  { label: 'Giá trị trung bình mỗi đơn', value: formatVND(orderStats.avgOrderValue) },
+                  { label: 'Yêu thích', value: String(wishlist.items.length) },
+                  { label: 'Trong giỏ hàng', value: String(cart.getTotalItems()) },
+                  {
+                    label: 'Voucher khả dụng',
+                    value: String(vouchers.filter((v) => v.isActive && v.isPublic !== false).length),
+                  },
                 ].map(({ label, value }) => (
-                  <div
-                    key={label}
-                    className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] px-4 py-3 text-center"
-                  >
-                    <p className="text-[14px] font-semibold text-[var(--tn-fg-1)]">{value}</p>
-                    <p className="text-[10px] text-[var(--tn-fg-3)] uppercase tracking-[0.1em] mt-0.5">
-                      {label}
-                    </p>
+                  <div key={label} className="flex items-baseline justify-between gap-4 py-3">
+                    <dt className="text-[13.5px] text-[var(--tn-fg-2)]">{label}</dt>
+                    <dd className="font-mono text-[13px] text-[var(--tn-fg-1)]">{value}</dd>
                   </div>
                 ))}
-              </div>
+              </dl>
             </section>
 
             {/* Thông tin tài khoản */}
-            <section className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-6">
-              <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-4">
+            <section>
+              <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-4">
                 Thông tin tài khoản
               </h2>
               <dl>
@@ -386,93 +387,69 @@ export default function AccountPage() {
                   value={
                     user.shippingAddress
                       ? `${user.shippingAddress.address}, ${user.shippingAddress.ward}, ${user.shippingAddress.district}, ${user.shippingAddress.province}`
-                      : 'Chưa có — sẽ lưu sau đơn đầu tiên'
+                      : 'Chưa có, sẽ lưu sau đơn đầu tiên'
                   }
                 />
               </dl>
               <button
                 type="button"
                 onClick={() => setTab('profile')}
-                className="mt-4 text-[12px] font-body text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] underline"
+                className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-body text-[var(--tn-fg-2)] hover:text-[var(--tn-fg-1)] transition-colors"
               >
-                Chỉnh sửa thông tin →
+                Chỉnh sửa thông tin
+                <ArrowRight size={14} strokeWidth={1.5} aria-hidden />
               </button>
             </section>
 
-            {/* Hoạt động nhanh */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {[
-                { label: 'Điểm thưởng', value: user.points.toLocaleString('vi-VN') },
-                { label: 'Yêu thích', value: String(wishlist.items.length) },
-                { label: 'Giỏ hàng', value: String(cart.getTotalItems()) },
-                {
-                  label: 'Voucher khả dụng',
-                  value: String(
-                    vouchers.filter((v) => v.isActive && v.isPublic !== false).length || '—',
-                  ),
-                },
-              ].map(({ label, value }) => (
-                <div
-                  key={label}
-                  className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-4 text-center"
-                >
-                  <p className="font-display italic text-[24px] text-[var(--tn-fg-1)]">{value}</p>
-                  <p className="text-[10px] text-[var(--tn-fg-3)] uppercase tracking-[0.1em] mt-1">
-                    {label}
-                  </p>
-                </div>
-              ))}
-            </div>
-
             {/* Hạng thành viên */}
-            <div className="bg-[var(--tn-fg-1)] text-white p-8">
-              <div className="flex items-start justify-between mb-6">
-                <div>
-                  <p className="text-eyebrow text-white/50 mb-2">HẠNG THÀNH VIÊN</p>
-                  <h2 className="font-display italic text-[32px] leading-tight">{getTierLabel(tier)}</h2>
-                </div>
-                <div className="text-right">
-                  <p className="text-[11px] text-white/50 font-body uppercase tracking-[0.1em] mb-1">
+            <section className="border-t border-[var(--tn-border-strong)] pt-6">
+              <div className="flex items-end justify-between gap-6 mb-6">
+                <h2 className="font-display font-medium text-[34px] md:text-[44px] leading-[1.12] text-[var(--tn-fg-1)]">
+                  Hạng <em className="text-[var(--tn-fg-2)]">{getTierLabel(tier)}</em>
+                </h2>
+                <div className="text-right pb-1.5">
+                  <p className="font-mono text-[10.5px] text-[var(--tn-fg-3)] uppercase tracking-[0.12em] mb-1.5">
                     Điểm tích luỹ
                   </p>
-                  <p className="font-display italic text-[28px]">
+                  <p className="font-mono text-[20px] text-[var(--tn-fg-1)] leading-none">
                     {user.points.toLocaleString('vi-VN')}
                   </p>
                 </div>
               </div>
               {progress.nextLabel ? (
                 <>
-                  <div className="h-[2px] bg-white/20 rounded-full mb-3 overflow-hidden">
+                  <div className="h-px bg-[var(--tn-border-strong)] mb-3">
                     <div
-                      className="h-full bg-white rounded-full transition-all duration-slow"
+                      className="h-[2px] -translate-y-px bg-[var(--tn-fg-1)] transition-all duration-slow"
                       style={{ width: `${progress.pct}%` }}
                     />
                   </div>
-                  <p className="text-[12px] text-white/60 font-body">
+                  <p className="text-[13px] text-[var(--tn-fg-2)] font-body">
                     Cần thêm{' '}
-                    <span className="text-white font-medium">
+                    <span className="font-mono text-[12.5px] text-[var(--tn-fg-1)]">
                       {progress.remaining.toLocaleString('vi-VN')} điểm
                     </span>{' '}
                     để lên hạng {progress.nextLabel}
                   </p>
                 </>
               ) : (
-                <p className="text-[12px] text-white/60 font-body">✦ Bạn đang ở hạng cao nhất</p>
+                <p className="text-[13px] text-[var(--tn-fg-2)] font-body">Bạn đang ở hạng cao nhất.</p>
               )}
-            </div>
+            </section>
 
             {/* Đơn gần đây */}
             <section>
               <div className="flex items-center justify-between mb-5">
-                <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)]">
+                <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)]">
                   Đơn hàng gần đây
                 </h2>
                 <button
                   type="button"
                   onClick={() => setTab('orders')}
-                  className="text-[12px] font-body text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] underline"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-body text-[var(--tn-fg-2)] hover:text-[var(--tn-fg-1)] transition-colors"
                 >
-                  Xem tất cả →
+                  Xem tất cả
+                  <ArrowRight size={14} strokeWidth={1.5} aria-hidden />
                 </button>
               </div>
               {ordersLoading ? (
@@ -492,11 +469,11 @@ export default function AccountPage() {
 
         {tab === 'orders' && (
           <div>
-            <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-2">
+            <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-2">
               Lịch sử đơn hàng ({orderStats.totalOrders})
             </h2>
             <p className="text-[13px] text-[var(--tn-fg-3)] font-body mb-6">
-              Tổng chi tiêu {formatVND(orderStats.totalSpent)} · {orderStats.totalItems} sản phẩm
+              Tổng chi tiêu {formatVND(orderStats.totalSpent)} cho {orderStats.totalItems} sản phẩm
             </p>
             {ordersLoading ? (
               <p className="text-[14px] text-[var(--tn-fg-3)]">Đang tải…</p>
@@ -519,14 +496,14 @@ export default function AccountPage() {
 
         {tab === 'addresses' && (
           <div>
-            <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-6">
+            <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-6">
               Sổ địa chỉ
             </h2>
             {user.shippingAddress ? (
-              <div className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-6">
+              <div className="bg-[var(--tn-bg-surface)] p-6">
                 <div className="flex items-center gap-2 mb-2">
                   <p className="font-body text-[14px] font-semibold text-[var(--tn-fg-1)]">{user.name}</p>
-                  <span className="px-2 py-0.5 text-[10px] font-body font-medium bg-[var(--tn-accent-soft)] text-[var(--tn-fg-1)] border border-[var(--tn-border)] rounded-button uppercase tracking-[0.1em]">
+                  <span className="px-2.5 py-0.5 font-mono text-[10px] text-[var(--tn-fg-1)] border border-[var(--tn-border-strong)] rounded-pill uppercase tracking-[0.1em]">
                     Mặc định
                   </span>
                 </div>
@@ -549,7 +526,7 @@ export default function AccountPage() {
 
         {tab === 'vouchers' && (
           <div>
-            <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-6">
+            <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-6">
               Voucher khả dụng ({vouchers.filter((v) => v.isActive && v.isPublic !== false).length})
             </h2>
             <div className="space-y-4">
@@ -561,16 +538,16 @@ export default function AccountPage() {
                   <div
                     key={v.id}
                     className={cn(
-                      'bg-[var(--tn-bg-surface)] border p-6 flex items-center justify-between gap-4',
-                      expired ? 'border-[var(--tn-border)] opacity-50' : 'border-[var(--tn-border)]',
+                      'bg-[var(--tn-bg-surface)] p-6 flex items-center justify-between gap-4',
+                      expired && 'opacity-50',
                     )}
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 mb-2 flex-wrap">
-                        <span className="font-body text-[13px] font-bold tracking-[0.06em] text-[var(--tn-fg-1)]">
+                        <span className="font-mono text-[13px] font-medium tracking-[0.06em] text-[var(--tn-fg-1)]">
                           {v.code}
                         </span>
-                        <span className="font-display italic text-[18px] text-[var(--tn-fg-1)]">
+                        <span className="font-display font-medium text-[22px] leading-none text-[var(--tn-fg-1)]">
                           {v.discountType === 'percentage'
                             ? `-${v.discount}%`
                             : formatVND(v.discount)}
@@ -589,9 +566,9 @@ export default function AccountPage() {
                       )}
                       {v.maxUses && (
                         <div className="mt-3">
-                          <div className="h-[2px] bg-[var(--tn-border)] rounded-full overflow-hidden">
+                          <div className="h-px bg-[var(--tn-border-strong)]">
                             <div
-                              className="h-full bg-[var(--tn-accent)] rounded-full"
+                              className="h-[2px] -translate-y-px bg-[var(--tn-fg-1)]"
                               style={{ width: `${used}%` }}
                             />
                           </div>
@@ -628,7 +605,7 @@ export default function AccountPage() {
 
         {tab === 'profile' && (
           <div className="max-w-md">
-            <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-6">
+            <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-6">
               Thông tin cá nhân
             </h2>
             <form onSubmit={handleSaveProfile} className="space-y-4">
@@ -651,7 +628,7 @@ export default function AccountPage() {
                 onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value }))}
               />
               {user.shippingAddress && (
-                <div className="p-4 bg-[var(--tn-accent-soft)] border border-[var(--tn-border)] text-[13px] text-[var(--tn-fg-2)] font-body">
+                <div className="p-4 bg-[var(--tn-bg-surface)] rounded-button text-[13px] text-[var(--tn-fg-2)] font-body">
                   <p className="font-medium text-[var(--tn-fg-1)] mb-1">Địa chỉ giao hàng</p>
                   <p>
                     {user.shippingAddress.address}, {user.shippingAddress.ward},{' '}
@@ -691,6 +668,7 @@ export default function AccountPage() {
             </form>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

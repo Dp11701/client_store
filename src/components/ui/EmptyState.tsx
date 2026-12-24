@@ -4,6 +4,8 @@ import Button from '@/components/ui/Button';
 export interface EmptyStateProps {
   eyebrow?: string;
   title: string;
+  /** Second half of the title, set in italic like the rest of the site's headings */
+  accent?: string;
   description?: string;
   actionLabel?: string;
   actionHref?: string;
@@ -12,6 +14,7 @@ export interface EmptyStateProps {
 export default function EmptyState({
   eyebrow,
   title,
+  accent,
   description,
   actionLabel = 'Tiếp tục mua sắm',
   actionHref = '/',
@@ -21,8 +24,9 @@ export default function EmptyState({
       {eyebrow && (
         <p className="text-eyebrow text-[var(--tn-fg-3)]">{eyebrow}</p>
       )}
-      <h1 className="font-display italic text-[32px] md:text-[40px] text-[var(--tn-fg-1)] leading-tight">
+      <h1 className="font-display font-medium text-[38px] md:text-[52px] text-[var(--tn-fg-1)] leading-[1.12]">
         {title}
+        {accent ? <> <em className="text-[var(--tn-fg-2)]">{accent}</em></> : null}
       </h1>
       {description && (
         <p className="text-[15px] text-[var(--tn-fg-2)] max-w-md leading-relaxed">

@@ -18,8 +18,8 @@ export function StylistFab({ onClick, className, hidden }: Readonly<StylistFabPr
       className={cn(
         'tn-fab-pulse fixed z-40 flex items-center gap-3',
         'bottom-28 right-4 md:bottom-6 md:right-6',
-        'px-4 py-3 rounded-full bg-[#2b1f1f] text-white',
-        'shadow-[0_8px_24px_rgba(0,0,0,0.22)] hover:bg-[#3a2a2a] transition-colors',
+        'px-4 py-3 rounded-full bg-[#131313] text-white',
+        'shadow-[0_8px_24px_rgba(0,0,0,0.22)] hover:bg-[#2e2e2c] transition-colors',
         className
       )}
       aria-label="Mở Stylist AI — tư vấn size và thử đồ"

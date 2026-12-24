@@ -4,8 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Check, ShoppingBag } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
+import CheckoutSteps from '@/components/checkout/CheckoutSteps';
 import { useCartStore } from '@/store/cart';
 import { useCartHydrated } from '@/hooks/useCartHydrated';
 import { formatVND, cn } from '@/lib/utils';
@@ -26,14 +28,14 @@ const COD_SURCHARGE       = 30_000;
 const VAT_RATE            = 0.1;
 
 const SHIPPING_OPTIONS = [
-  { id: 'express',  label: 'Giao nhanh',      sub: '1–2 ngày làm việc',  price: 30_000  },
-  { id: 'standard', label: 'Giao tiêu chuẩn', sub: '3–5 ngày làm việc',  price: 0       },
-  { id: 'pickup',   label: 'Nhận tại showroom',sub: 'Hà Nội · Miễn phí', price: 0       },
+  { id: 'express',  label: 'Giao nhanh',      sub: '1-2 ngày làm việc',  price: 30_000  },
+  { id: 'standard', label: 'Giao tiêu chuẩn', sub: '3-5 ngày làm việc',  price: 0       },
+  { id: 'pickup',   label: 'Nhận tại showroom',sub: 'Tại Hà Nội', price: 0       },
 ] as const;
 type ShippingId = (typeof SHIPPING_OPTIONS)[number]['id'];
 
 const PAYMENT_OPTIONS = [
-  { id: 'vietqr', label: 'Chuyển khoản VietQR', sub: 'QR code · Tất cả ngân hàng · Xác nhận tự động' },
+  { id: 'vietqr', label: 'Chuyển khoản VietQR', sub: 'Quét QR từ mọi ngân hàng, xác nhận tự động' },
   { id: 'cod',    label: 'Thanh toán khi nhận hàng (COD)', sub: 'Trả tiền mặt khi nhận hàng' },
 ] as const;
 type PaymentId = (typeof PAYMENT_OPTIONS)[number]['id'];
@@ -47,55 +49,6 @@ async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as T;
-}
-
-// ── Step indicator ─────────────────────────────────────────────────────────────
-function StepIndicator({ current }: Readonly<{ current: 1 | 2 | 3 }>) {
-  const steps = ['Giỏ hàng', 'Thông tin', 'Xác nhận'];
-  return (
-    <div className="flex items-center gap-0 mb-10">
-      {steps.map((label, i) => {
-        const idx = i + 1;
-        const done = idx < current;
-        const active = idx === current;
-        return (
-          <React.Fragment key={label}>
-            <div className="flex items-center gap-2">
-              <span
-                className={cn(
-                  'w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold font-body transition-colors',
-                  done   && 'bg-[var(--tn-success)] text-white',
-                  active && 'bg-[var(--tn-fg-1)] text-white',
-                  !done && !active && 'border border-[var(--tn-border-strong)] text-[var(--tn-fg-3)]'
-                )}
-              >
-                {done ? (
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                  </svg>
-                ) : idx}
-              </span>
-              <span className={cn(
-                'text-[12px] font-body hidden sm:block',
-                active ? 'font-medium text-[var(--tn-fg-1)]' : 'text-[var(--tn-fg-3)]'
-              )}>
-                {done
-                  ? <Link href={idx === 1 ? '/gio-hang' : '#'} className="hover:text-[var(--tn-fg-1)]">{label}</Link>
-                  : label
-                }
-              </span>
-            </div>
-            {i < steps.length - 1 && (
-              <div className={cn(
-                'flex-1 h-px mx-3 transition-colors',
-                done ? 'bg-[var(--tn-success)]' : 'bg-[var(--tn-border)]'
-              )} />
-            )}
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
 }
 
 // ── Main component ─────────────────────────────────────────────────────────────
@@ -307,11 +260,10 @@ export default function CheckoutPage() {
   if (!done && items.length === 0) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 py-20">
-        <svg className="w-12 h-12 text-[var(--tn-fg-3)] mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1}
-            d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
-        </svg>
-        <h2 className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-3">Giỏ hàng trống</h2>
+        <ShoppingBag size={36} strokeWidth={1} className="text-[var(--tn-fg-3)] mb-5" aria-hidden />
+        <h2 className="font-display font-medium text-[38px] md:text-[48px] leading-[1.12] text-[var(--tn-fg-1)] mb-3 text-center">
+          Giỏ hàng <em className="text-[var(--tn-fg-2)]">đang trống</em>
+        </h2>
         <p className="text-[14px] text-[var(--tn-fg-2)] mb-8">
           Hãy thêm sản phẩm trước khi thanh toán.
         </p>
@@ -326,16 +278,16 @@ export default function CheckoutPage() {
   if (done) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 py-20">
-        <div className="w-16 h-16 rounded-full bg-[var(--tn-success)] flex items-center justify-center mb-6">
-          <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-          </svg>
+        <div className="w-14 h-14 rounded-full border border-[var(--tn-success)] text-[var(--tn-success)] flex items-center justify-center mb-6">
+          <Check size={24} strokeWidth={1.5} aria-hidden />
         </div>
-        <h2 className="font-display italic text-[36px] text-[var(--tn-fg-1)] mb-3">Đặt hàng thành công!</h2>
+        <h2 className="font-display font-medium text-[38px] md:text-[52px] leading-[1.12] text-[var(--tn-fg-1)] mb-3 text-center">
+          Đặt hàng <em className="text-[var(--tn-fg-2)]">thành công</em>
+        </h2>
         <p className="text-[14px] text-[var(--tn-fg-2)] mb-2 max-w-sm text-center">
           Cảm ơn bạn đã tin tưởng Thiên Nga Store. Chúng tôi sẽ gửi email xác nhận trong vài phút.
         </p>
-        <p className="text-[12px] text-[var(--tn-fg-3)] mb-10">Mã đơn: TNG-{Date.now().toString().slice(-6)}</p>
+        <p className="font-mono text-[12px] text-[var(--tn-fg-3)] mb-10">Mã đơn: TNG-{Date.now().toString().slice(-6)}</p>
         <div className="flex gap-3">
           <Button variant="outline" size="md" onClick={() => router.push('/theo-doi-don-hang')}>
             Theo dõi đơn hàng
@@ -473,25 +425,24 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-8 md:py-12 pb-24 md:pb-12">
+    <div className="max-w-[1400px] mx-auto px-5 md:px-10 py-8 md:py-14 pb-24 md:pb-14">
 
-      {/* Step indicator */}
-      <StepIndicator current={2} />
+      <CheckoutSteps current={2} className="mb-8 md:mb-12 max-w-[560px]" />
 
-      <h1 className="font-display italic text-[36px] md:text-[44px] text-[var(--tn-fg-1)] leading-tight mb-8">
-        Thông tin đặt hàng
+      <h1 className="font-display font-medium text-[40px] md:text-[56px] leading-[1.1] text-[var(--tn-fg-1)] mb-8 md:mb-12">
+        Thông tin <em className="text-[var(--tn-fg-2)]">đặt hàng</em>
       </h1>
 
       <form onSubmit={handlePlaceOrder}>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-10 lg:gap-16 items-start">
 
           {/* ── Left: Form ── */}
-          <div className="md:col-span-2 space-y-6">
+          <div className="space-y-10 md:space-y-12 max-w-[760px]">
 
             {/* Contact */}
-            <section className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-6">
-              <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-5">
-                Thông tin liên hệ
+            <section className="border-t border-[var(--tn-border-strong)] pt-6">
+              <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-6">
+                Liên hệ
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
@@ -526,13 +477,13 @@ export default function CheckoutPage() {
             </section>
 
             {/* Shipping address */}
-            <section className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-6">
-              <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-5">
+            <section className="border-t border-[var(--tn-border-strong)] pt-6">
+              <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-6">
                 Địa chỉ giao hàng
               </h2>
               {isPickup ? (
                 <div className="text-[14px] text-[var(--tn-fg-3)]">
-                  Bạn chọn <strong className="text-[var(--tn-fg-1)]">Nhận tại showroom</strong> — không cần nhập địa chỉ giao hàng.
+                  Bạn chọn <strong className="text-[var(--tn-fg-1)] font-medium">Nhận tại showroom</strong> nên không cần nhập địa chỉ giao hàng.
                 </div>
               ) : (
                 <>
@@ -626,7 +577,7 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                   {addrError ? (
-                    <p className="text-[12px] text-red-700 mb-4">{addrError}</p>
+                    <p className="text-[12px] text-[var(--tn-danger)] mb-4" role="alert">{addrError}</p>
                   ) : null}
                 </>
               )}
@@ -662,19 +613,19 @@ export default function CheckoutPage() {
             </section>
 
             {/* Shipping method */}
-            <section className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-6">
-              <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-5">
-                Phương thức vận chuyển
+            <section className="border-t border-[var(--tn-border-strong)] pt-6">
+              <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-6">
+                Vận chuyển
               </h2>
               <div className="space-y-3">
                 {SHIPPING_OPTIONS.map((opt) => (
                   <label
                     key={opt.id}
                     className={cn(
-                      'flex items-center justify-between p-4 border cursor-pointer transition-colors',
+                      'flex items-center justify-between gap-4 p-4 border rounded-button cursor-pointer transition-colors',
                       shippingMethod === opt.id
-                        ? 'border-[var(--tn-fg-1)] bg-[var(--tn-accent-soft)]'
-                        : 'border-[var(--tn-border)] hover:border-[var(--tn-border-strong)]'
+                        ? 'border-[var(--tn-fg-1)] bg-[var(--tn-bg-surface)]'
+                        : 'border-[var(--tn-border-strong)] hover:border-[var(--tn-fg-3)]'
                     )}
                   >
                     <div className="flex items-center gap-3">
@@ -691,9 +642,9 @@ export default function CheckoutPage() {
                         <p className="text-[12px] text-[var(--tn-fg-3)] font-body">{opt.sub}</p>
                       </div>
                     </div>
-                    <span className="text-[13px] font-semibold text-[var(--tn-fg-1)] font-body">
+                    <span className="text-[13px] text-[var(--tn-fg-1)] font-mono whitespace-nowrap">
                       {(opt.price === 0 || isFreeShip)
-                        ? <span className="text-[var(--tn-success)]">Miễn phí</span>
+                        ? <span className="font-body text-[var(--tn-success)]">Miễn phí</span>
                         : formatVND(opt.price)
                       }
                     </span>
@@ -703,19 +654,19 @@ export default function CheckoutPage() {
             </section>
 
             {/* Payment method */}
-            <section className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-6">
-              <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-5">
-                Phương thức thanh toán
+            <section className="border-t border-[var(--tn-border-strong)] pt-6">
+              <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-6">
+                Thanh toán
               </h2>
               <div className="space-y-3">
                 {PAYMENT_OPTIONS.map((opt) => (
                   <label
                     key={opt.id}
                     className={cn(
-                      'flex items-center gap-3 p-4 border cursor-pointer transition-colors',
+                      'flex items-center gap-3 p-4 border rounded-button cursor-pointer transition-colors',
                       paymentMethod === opt.id
-                        ? 'border-[var(--tn-fg-1)] bg-[var(--tn-accent-soft)]'
-                        : 'border-[var(--tn-border)] hover:border-[var(--tn-border-strong)]'
+                        ? 'border-[var(--tn-fg-1)] bg-[var(--tn-bg-surface)]'
+                        : 'border-[var(--tn-border-strong)] hover:border-[var(--tn-fg-3)]'
                     )}
                   >
                     <input
@@ -738,16 +689,16 @@ export default function CheckoutPage() {
 
           {/* ── Right: Order summary ── */}
           <div>
-            <div className="sticky top-24 bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-6">
-              <h2 className="font-body text-[13px] font-semibold uppercase tracking-[0.14em] text-[var(--tn-fg-2)] mb-5">
-                Đơn hàng ({items.length} sản phẩm)
+            <div className="lg:sticky lg:top-[calc(var(--tn-header-h)+24px)] bg-[var(--tn-bg-surface)] p-6 md:p-7">
+              <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-6">
+                Đơn hàng của bạn
               </h2>
 
               {/* Items */}
               <div className="space-y-4 mb-6 pb-6 border-b border-[var(--tn-border)]">
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-3">
-                    <div className="relative w-14 h-18 flex-shrink-0 bg-[var(--tn-accent-soft)] overflow-hidden">
+                    <div className="relative w-14 h-[74px] flex-shrink-0 bg-[var(--tn-accent-soft)]">
                       <Image
                         src={item.product.image}
                         alt={item.product.title}
@@ -758,21 +709,21 @@ export default function CheckoutPage() {
                       {/* Qty badge */}
                       <span
                         className="absolute -top-1.5 -right-1.5
-                                   w-5 h-5 rounded-full bg-[var(--tn-fg-1)] text-white
-                                   text-[10px] font-medium flex items-center justify-center font-body"
+                                   w-5 h-5 rounded-full bg-[var(--tn-fg-1)] text-[var(--tn-bg-page)]
+                                   text-[10px] flex items-center justify-center font-mono"
                       >
                         {item.quantity}
                       </span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-medium text-[var(--tn-fg-1)] leading-snug font-body line-clamp-2">
+                      <p className="font-display font-medium text-[17px] text-[var(--tn-fg-1)] leading-[1.2] line-clamp-2">
                         {item.product.title}
                       </p>
-                      <p className="text-[11px] text-[var(--tn-fg-3)] font-body mt-0.5">
-                        {item.color} · {item.size}
+                      <p className="text-[11px] text-[var(--tn-fg-3)] font-mono mt-1">
+                        {item.color} / {item.size}
                       </p>
                     </div>
-                    <span className="text-[13px] font-semibold text-[var(--tn-fg-1)] font-body flex-shrink-0">
+                    <span className="text-[12.5px] text-[var(--tn-fg-1)] font-mono flex-shrink-0">
                       {formatVND(item.product.price * item.quantity)}
                     </span>
                   </div>
@@ -784,7 +735,7 @@ export default function CheckoutPage() {
                 {cart.appliedVoucher ? (
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-[12px] font-body font-semibold text-[var(--tn-success)]">
+                      <p className="text-[12px] font-mono text-[var(--tn-success)]">
                         {cart.appliedVoucher}
                       </p>
                       <p className="text-[11px] font-body text-[var(--tn-fg-3)]">Mã giảm giá đã áp dụng</p>
@@ -792,7 +743,7 @@ export default function CheckoutPage() {
                     <button
                       type="button"
                       onClick={() => cart.clearVoucher()}
-                      className="text-[11px] font-body text-[var(--tn-fg-3)] hover:text-red-500 underline transition-colors"
+                      className="text-[11px] font-body text-[var(--tn-fg-3)] hover:text-[var(--tn-danger)] underline transition-colors"
                     >
                       Xoá
                     </button>
@@ -806,17 +757,19 @@ export default function CheckoutPage() {
                         onChange={(e) => { setVoucherInput(e.target.value.toUpperCase()); setVoucherError(null); }}
                         onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleApplyVoucher())}
                         placeholder="Mã giảm giá"
-                        className="flex-1 font-body text-[13px] text-[var(--tn-fg-1)]
-                                   px-3 py-2 bg-[var(--tn-bg-surface)]
-                                   border border-[var(--tn-border-strong)]
+                        aria-label="Mã giảm giá"
+                        className="flex-1 min-w-0 font-body text-[13px] text-[var(--tn-fg-1)]
+                                   px-3 py-2.5 bg-[var(--tn-bg-surface)]
+                                   border border-[var(--tn-border-strong)] rounded-button
+                                   placeholder:text-[var(--tn-fg-3)]
                                    outline-none focus:border-[var(--tn-fg-1)] transition-colors"
                       />
                       <button
                         type="button"
                         disabled={!sessionReady || !voucherInput.trim() || voucherApplying}
                         onClick={handleApplyVoucher}
-                        className="px-4 py-2 text-[12px] font-body font-medium
-                                   border border-[var(--tn-border-strong)] text-[var(--tn-fg-1)]
+                        className="px-4 py-2.5 text-[12.5px] font-body font-medium whitespace-nowrap
+                                   border border-[var(--tn-border-strong)] rounded-button text-[var(--tn-fg-1)]
                                    hover:bg-[var(--tn-accent-soft)] transition-colors
                                    disabled:opacity-40 disabled:cursor-not-allowed"
                       >
@@ -824,7 +777,7 @@ export default function CheckoutPage() {
                       </button>
                     </div>
                     {voucherError && (
-                      <p className="text-[11px] text-red-500 mt-1.5 font-body">{voucherError}</p>
+                      <p className="text-[12px] text-[var(--tn-danger)] mt-1.5 font-body" role="alert">{voucherError}</p>
                     )}
                   </>
                 )}
@@ -834,51 +787,51 @@ export default function CheckoutPage() {
               <div className="space-y-3 mb-6 pb-6 border-b border-[var(--tn-border)]">
                 <div className="flex justify-between text-[13px] font-body">
                   <span className="text-[var(--tn-fg-2)]">Tạm tính</span>
-                  <span className="text-[var(--tn-fg-1)]">{formatVND(subtotal)}</span>
+                  <span className="font-mono text-[12.5px] text-[var(--tn-fg-1)]">{formatVND(subtotal)}</span>
                 </div>
                 {orderSummary.voucherDiscount > 0 && (
                   <div className="flex justify-between text-[13px] font-body">
                     <span className="text-[var(--tn-success)]">Giảm giá</span>
-                    <span className="text-[var(--tn-success)]">−{formatVND(orderSummary.voucherDiscount)}</span>
+                    <span className="font-mono text-[12.5px] text-[var(--tn-success)]">-{formatVND(orderSummary.voucherDiscount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-[13px] font-body">
                   <span className="text-[var(--tn-fg-2)]">Vận chuyển</span>
                   {shippingCost === 0
-                    ? <span className="text-[var(--tn-success)] font-medium">Miễn phí</span>
-                    : <span className="text-[var(--tn-fg-1)]">{formatVND(shippingCost)}</span>
+                    ? <span className="text-[var(--tn-success)]">Miễn phí</span>
+                    : <span className="font-mono text-[12.5px] text-[var(--tn-fg-1)]">{formatVND(shippingCost)}</span>
                   }
                 </div>
                 {codFee > 0 && (
                   <div className="flex justify-between text-[13px] font-body">
                     <span className="text-[var(--tn-fg-2)]">Phí thu hộ COD</span>
-                    <span className="text-[var(--tn-fg-1)]">{formatVND(codFee)}</span>
+                    <span className="font-mono text-[12.5px] text-[var(--tn-fg-1)]">{formatVND(codFee)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-[13px] font-body">
                   <span className="text-[var(--tn-fg-2)]">Thuế VAT (10%)</span>
-                  <span className="text-[var(--tn-fg-1)]">{formatVND(taxAmount)}</span>
+                  <span className="font-mono text-[12.5px] text-[var(--tn-fg-1)]">{formatVND(taxAmount)}</span>
                 </div>
               </div>
 
               {/* Total */}
               <div className="flex justify-between items-baseline mb-6">
-                <span className="font-body text-[13px] font-semibold text-[var(--tn-fg-1)] uppercase tracking-[0.06em]">
+                <span className="text-[15px] font-medium text-[var(--tn-fg-1)]">
                   Tổng cộng
                 </span>
-                <span className="font-display italic text-[24px] text-[var(--tn-fg-1)]">
+                <span className="font-mono text-[22px] text-[var(--tn-fg-1)] leading-none">
                   {formatVND(total)}
                 </span>
               </div>
 
               {/* CTA */}
               {orderError && (
-                <p className="text-[12px] text-red-500 font-body mb-3 text-center">{orderError}</p>
+                <p className="text-[12.5px] text-[var(--tn-danger)] font-body mb-3 text-center" role="alert">{orderError}</p>
               )}
               <Button
                 type="submit"
                 variant="primary"
-                size="md"
+                size="lg"
                 fullWidth
                 disabled={placing}
                 className={placing ? 'opacity-70 cursor-wait' : ''}

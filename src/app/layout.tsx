@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Cormorant_Garamond, Italiana, Inter } from 'next/font/google';
+import { Cormorant_Garamond, Italiana, Be_Vietnam_Pro, JetBrains_Mono } from 'next/font/google';
 import NextTopLoader from 'nextjs-toploader';
 import './globals.css';
 import Header from '@/components/layout/Header';
@@ -13,27 +13,36 @@ import GuestAuthHydrator from '@/components/auth/GuestAuthHydrator';
 import SkipToContent from '@/components/layout/SkipToContent';
 import ScrollToTop from '@/components/layout/ScrollToTop';
 
-// Display / editorial font — Cormorant Garamond italic dùng cho tất cả tiêu đề lớn
+// Display: Cormorant Garamond, roman for product names and italic for the second line
 const cormorantGaramond = Cormorant_Garamond({
   subsets: ['latin', 'vietnamese'],
   weight: ['300', '400', '500', '600', '700'],
   style: ['normal', 'italic'],
-  variable: '--font-display',
+  variable: '--nf-display',
   display: 'swap',
 });
 
-// Brand wordmark — Italiana cho "THIÊN NGA"
+// Brand wordmark: Italiana for "THIÊN NGA"
 const italiana = Italiana({
   subsets: ['latin'],
   weight: ['400'],
-  variable: '--font-brand',
+  variable: '--nf-brand',
   display: 'swap',
 });
 
-// Body / UI font — Inter cho tất cả text thường, buttons, labels
-const inter = Inter({
+// Body / UI: Be Vietnam Pro, drawn for Vietnamese diacritics
+const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
-  variable: '--font-body',
+  weight: ['400', '500', '600'],
+  variable: '--nf-body',
+  display: 'swap',
+});
+
+// Metadata voice: counters, labels, prices, specs
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500'],
+  variable: '--nf-mono',
   display: 'swap',
 });
 
@@ -54,16 +63,16 @@ export default async function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${cormorantGaramond.variable} ${italiana.variable} ${inter.variable} h-full antialiased`}
+      className={`${cormorantGaramond.variable} ${italiana.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-screen flex flex-col bg-[var(--tn-bg-page)] text-[var(--tn-fg-1)] font-body">
         <NextTopLoader
-          color="#c9a87e"
-          height={2}
+          color="#131313"
+          height={1}
           showSpinner={false}
           easing="ease"
           speed={200}
-          shadow="0 0 8px rgba(201, 168, 126, 0.45)"
+          shadow={false}
         />
         <SkipToContent />
         <CartHydrator />
