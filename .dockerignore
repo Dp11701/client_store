@@ -1,0 +1,23 @@
+node_modules
+.next
+out
+build
+coverage
+
+.git
+.gitignore
+.vercel
+.DS_Store
+
+# Biến môi trường truyền qua --build-arg / docker-compose, không copy file .env vào image
+.env*
+
+# Lockfile của npm: dự án dùng pnpm (packageManager trong package.json)
+package-lock.json
+
+Dockerfile
+.dockerignore
+*.md
+*.log
+*.tsbuildinfo
+next-env.d.ts

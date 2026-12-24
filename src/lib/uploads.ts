@@ -20,7 +20,12 @@ function parseUploadError(data: unknown, status: number): string {
   return `Upload thất bại (HTTP ${status})`;
 }
 
-/** Cùng endpoint & format với CMS (`api.uploads.upload`) */
+/**
+ * Upload ảnh của khách (tư vấn size / try-on) qua endpoint công khai `/stylist/upload`;
+ * API luôn lưu vào thư mục `stylist/` và trả `{ key, url }` giống endpoint của CMS.
+ * Storefront không gọi `/admin/uploads`: route đó cần khoá quản trị và không đi qua
+ * proxy công khai.
+ */
 export async function uploadImage(
   file: File,
   folder: UploadFolder = 'misc',
@@ -38,7 +43,7 @@ export async function uploadImage(
     formData.append('file', file);
     formData.append('folder', folder);
 
-    const res = await fetch(`${API_BASE}/admin/uploads`, {
+    const res = await fetch(`${API_BASE}/stylist/upload`, {
       method: 'POST',
       body: formData,
       cache: 'no-store',

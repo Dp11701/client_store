@@ -4,14 +4,21 @@ const apiProxyTarget =
   process.env.API_PROXY_TARGET?.replace(/\/$/, '') ?? 'http://127.0.0.1:8888';
 
 const nextConfig: NextConfig = {
+  // Bản build tự chứa (.next/standalone) để image Docker nhỏ và chạy bằng `node server.js`.
+  output: 'standalone',
   experimental: {
     viewTransition: true,
+    // Trình duyệt gọi API qua rewrite /api bên dưới; mặc định 30s là ngắn với
+    // các lời gọi AI (tư vấn size, try-on).
+    proxyTimeout: 120_000,
   },
   async rewrites() {
     return [
       {
-        source: '/api/:path*',
-        destination: `${apiProxyTarget}/api/:path*`,
+        // Storefront chỉ chuyển tiếp API công khai. /api/admin/* và /api/seed* không đi
+        // qua đây (trả 404): CMS gọi thẳng API, trên VPS là qua SSH tunnel.
+        source: '/api/:path((?!admin(?:/|$)|seed(?:/|$)).*)',
+        destination: `${apiProxyTarget}/api/:path`,
       },
     ];
   },

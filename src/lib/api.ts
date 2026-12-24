@@ -8,8 +8,23 @@ import {
 
 export type { CategoryFacets, ProductListQuery };
 
-const API_BASE =
+const PUBLIC_API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') ?? 'http://localhost:8888/api';
+
+// Phía server (SSR) gọi thẳng API qua mạng nội bộ khi có API_INTERNAL_URL
+// (vd. http://api:8888/api trong docker-compose). Trình duyệt luôn dùng URL công khai,
+// có thể là đường dẫn tương đối `/api` đi qua rewrite của Next.
+function serverApiBase(): string {
+  const internal = process.env.API_INTERNAL_URL?.replace(/\/$/, '');
+  if (internal) return internal;
+  // fetch phía server bắt buộc URL tuyệt đối: với URL tương đối, `next build` treo ở
+  // bước sinh trang tĩnh cho tới khi quá 60 giây.
+  return PUBLIC_API_BASE.startsWith('/')
+    ? `http://127.0.0.1:8888${PUBLIC_API_BASE}`
+    : PUBLIC_API_BASE;
+}
+
+const API_BASE = typeof window === 'undefined' ? serverApiBase() : PUBLIC_API_BASE;
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T | null> {
   try {
