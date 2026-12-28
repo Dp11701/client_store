@@ -192,7 +192,7 @@ export function StylistPhotoUpload({
             )}
             {value && !uploading && (
               <span className="absolute top-2 right-2 px-1.5 py-0.5 text-[10px] font-medium bg-[var(--tn-success)] text-white rounded-sm">
-                ✓ S3
+                ✓ Đã tải lên
               </span>
             )}
           </div>

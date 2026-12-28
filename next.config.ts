@@ -3,6 +3,13 @@ import type { NextConfig } from "next";
 const apiProxyTarget =
   process.env.API_PROXY_TARGET?.replace(/\/$/, '') ?? 'http://127.0.0.1:8888';
 
+// Kho ảnh của cửa hàng: ảnh upload nằm trên đĩa máy chủ, phục vụ tại {origin}/media
+// (production: Caddy; dev: API tại localhost:8888). Giá trị cố định lúc build.
+const mediaBase = new URL(
+  process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.replace(/\/$/, '') || 'http://localhost:8888/media',
+);
+const mediaIsLocal = ['localhost', '127.0.0.1'].includes(mediaBase.hostname);
+
 const nextConfig: NextConfig = {
   // Bản build tự chứa (.next/standalone) để image Docker nhỏ và chạy bằng `node server.js`.
   output: 'standalone',
@@ -28,6 +35,8 @@ const nextConfig: NextConfig = {
     '*.ngrok.io',
   ],
   images: {
+    // Chỉ khi kho ảnh là máy dev: Next 16 mặc định chặn tối ưu ảnh từ IP nội bộ.
+    dangerouslyAllowLocalIP: mediaIsLocal,
     remotePatterns: [
       {
         protocol: 'https',
@@ -35,19 +44,11 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       },
       {
-        protocol: 'https',
-        hostname: 'd3vtqt24fe9cqo.cloudfront.net',
-        pathname: '/store/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'phund-853516498568-us-east-1-an.s3.us-east-1.amazonaws.com',
-        pathname: '/store/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'phund-853516498568-us-east-1-an.s3.amazonaws.com',
-        pathname: '/store/**',
+        protocol: mediaBase.protocol === 'http:' ? 'http' : 'https',
+        hostname: mediaBase.hostname,
+        port: mediaBase.port,
+        pathname: `${mediaBase.pathname.replace(/\/$/, '')}/store/**`,
+        search: '',
       },
     ],
   },

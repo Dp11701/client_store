@@ -18,6 +18,7 @@ import {
 } from '@/lib/pending-order';
 import { waitGuestSession } from '@/lib/wait-guest-session';
 import { useAuthStore } from '@/store/auth';
+import { resolveProductImageUrl } from '@/lib/product';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const FREE_SHIP_THRESHOLD = 1_500_000;
@@ -749,7 +750,7 @@ export default function CheckoutPage() {
                   <div key={item.id} className="flex gap-3">
                     <div className="relative w-14 h-18 flex-shrink-0 bg-[var(--tn-accent-soft)] overflow-hidden">
                       <Image
-                        src={item.product.image}
+                        src={resolveProductImageUrl(item.product.image)}
                         alt={item.product.title}
                         fill
                         sizes="56px"

@@ -15,6 +15,7 @@ import { FREE_SHIP_THRESHOLD } from '@/lib/cart-utils';
 import { formatVND } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import type { CartItem } from '@/types';
+import { resolveProductImageUrl } from '@/lib/product';
 
 function FreeShippingBar({
   total,
@@ -120,7 +121,7 @@ function CartRow({ item }: Readonly<{ item: CartItem }>) {
             className="relative w-[120px] h-[160px] flex-shrink-0 bg-[var(--tn-accent-soft)] overflow-hidden"
           >
             <Image
-              src={item.product.image}
+              src={resolveProductImageUrl(item.product.image)}
               alt={item.product.title}
               fill
               sizes="120px"
@@ -220,7 +221,7 @@ function CartRowMobile({ item }: Readonly<{ item: CartItem }>) {
         href={`/san-pham/${item.product.slug}`}
         className="relative w-[88px] h-[118px] flex-shrink-0 bg-[var(--tn-accent-soft)] overflow-hidden"
       >
-        <Image src={item.product.image} alt={item.product.title} fill sizes="88px" className="object-cover" />
+        <Image src={resolveProductImageUrl(item.product.image)} alt={item.product.title} fill sizes="88px" className="object-cover" />
       </Link>
       <div className="flex-1 min-w-0 flex flex-col">
         <Link

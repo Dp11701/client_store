@@ -1,18 +1,18 @@
-/** CDN công khai — khớp CloudFront + `S3_PUBLIC_BASE_URL` trên API */
-const DEFAULT_CDN = 'https://d3vtqt24fe9cqo.cloudfront.net';
+/** Kho ảnh công khai — khớp `MEDIA_PUBLIC_BASE_URL` trên API (mặc định: API dev tự phục vụ /media) */
+const DEFAULT_CDN = 'http://localhost:8888/media';
 
 export function getMediaBaseUrl(): string {
   const base = process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.replace(/\/$/, '') ?? DEFAULT_CDN;
   return base;
 }
 
-/** URL hiển thị / lưu DB: `{CDN}/{key}` với key dạng `store/products/...` */
+/** URL hiển thị / lưu DB: `{kho ảnh}/{key}` với key dạng `store/products/...` */
 export function mediaUrlFromKey(key: string): string {
   const path = key.replace(/^\//, '');
   return `${getMediaBaseUrl()}/${path}`;
 }
 
-/** Đổi URL S3 cũ hoặc key thô → URL CloudFront */
+/** Đổi URL kho ảnh cũ (S3/CloudFront) hoặc key thô → URL kho ảnh hiện tại */
 export function normalizeMediaUrl(urlOrKey: string): string {
   const trimmed = urlOrKey.trim();
   if (!trimmed) return '';
@@ -28,7 +28,7 @@ export function normalizeMediaUrl(urlOrKey: string): string {
       return mediaUrlFromKey(key);
     }
   } catch {
-    /* giữ nguyên URL ngoài S3/store */
+    /* giữ nguyên URL ngoài kho ảnh */
   }
 
   return trimmed;

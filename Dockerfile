@@ -22,7 +22,8 @@ COPY . .
 # NEXT_PUBLIC_* bị nhúng cứng vào bundle lúc build: đổi giá trị thì phải build lại image.
 # `/api` = cùng origin, đi qua rewrite của Next tới API_PROXY_TARGET.
 ARG NEXT_PUBLIC_API_URL=/api
-ARG NEXT_PUBLIC_MEDIA_BASE_URL=https://d3vtqt24fe9cqo.cloudfront.net
+# Bắt buộc truyền khi build: URL kho ảnh trên máy chủ, vd. https://www.ten-mien.vn/media
+ARG NEXT_PUBLIC_MEDIA_BASE_URL
 ARG NEXT_PUBLIC_BANK_CODE
 ARG NEXT_PUBLIC_BANK_ACCOUNT_NO
 ARG NEXT_PUBLIC_BANK_ACCOUNT_NAME

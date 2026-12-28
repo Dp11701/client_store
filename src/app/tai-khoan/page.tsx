@@ -17,6 +17,7 @@ import {
 } from '@/lib/order-stats';
 import type { Voucher } from '@/types';
 import { formatVND, cn } from '@/lib/utils';
+import { resolveProductImageUrl } from '@/lib/product';
 
 const TIERS = [
   { id: 'silver', label: 'Bạc', min: 0, max: 24_999, color: '#9CA3AF' },
@@ -86,7 +87,7 @@ function OrderCard({ order, defaultOpen = false }: Readonly<{ order: MyOrderSumm
                 className="relative w-12 h-16 shrink-0 bg-[var(--tn-accent-soft)]"
               >
                 {item.image ? (
-                  <Image src={item.image} alt={item.title} fill sizes="48px" className="object-cover" />
+                  <Image src={resolveProductImageUrl(item.image)} alt={item.title} fill sizes="48px" className="object-cover" />
                 ) : null}
               </div>
             ))}
@@ -146,7 +147,7 @@ function OrderCard({ order, defaultOpen = false }: Readonly<{ order: MyOrderSumm
                 <li key={`${item.title}-${i}`} className="flex gap-3 items-center">
                   <div className="relative w-12 h-16 shrink-0 bg-[var(--tn-accent-soft)]">
                     {item.image ? (
-                      <Image src={item.image} alt={item.title} fill sizes="48px" className="object-cover" />
+                      <Image src={resolveProductImageUrl(item.image)} alt={item.title} fill sizes="48px" className="object-cover" />
                     ) : null}
                   </div>
                   <div className="min-w-0 flex-1">

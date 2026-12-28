@@ -51,9 +51,9 @@ export function normalizeProduct(product: Product): Product {
 
 const DEFAULT_CDN =
   process.env.NEXT_PUBLIC_MEDIA_BASE_URL?.replace(/\/$/, '') ??
-  'https://d3vtqt24fe9cqo.cloudfront.net';
+  'http://localhost:8888/media';
 
-/** Chuẩn hóa URL ảnh S3 cũ → CloudFront cho next/image */
+/** Chuẩn hóa URL ảnh của kho cũ (S3/CloudFront) hoặc key thô → kho ảnh hiện tại cho next/image */
 export function resolveProductImageUrl(url: string): string {
   const trimmed = url?.trim() ?? '';
   if (!trimmed) return '';
