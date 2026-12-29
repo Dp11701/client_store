@@ -241,7 +241,7 @@ export function SizeAdvisorPanel({
       />
 
       <div className="relative w-full sm:max-w-xl max-h-[92vh] sm:max-h-[88vh] flex flex-col bg-[var(--tn-bg-page)] border border-[var(--tn-border)] shadow-2xl sm:rounded-[var(--tn-radius-lg)] overflow-hidden">
-        <header className="relative shrink-0 px-5 py-5 bg-[#2b1f1f] text-white overflow-hidden">
+        <header className="relative shrink-0 px-5 py-5 bg-[#131313] text-white overflow-hidden">
           <div
             className="pointer-events-none absolute -top-10 right-0 h-32 w-32 rounded-full opacity-90"
             style={{
@@ -278,7 +278,7 @@ export function SizeAdvisorPanel({
               className={cn(
                 'flex-1 min-w-[64px] text-center py-1.5 text-[10px] uppercase tracking-wider rounded-sm',
                 step === s.id
-                  ? 'bg-[#2b1f1f] text-white font-medium'
+                  ? 'bg-[#131313] text-white font-medium'
                   : step > s.id
                     ? 'bg-[var(--tn-bg-elevated)] text-[var(--tn-fg-2)]'
                     : 'text-[var(--tn-fg-3)]'
@@ -303,7 +303,7 @@ export function SizeAdvisorPanel({
                   'Phân tích số đo & gợi ý size phù hợp',
                 ].map((text, index) => (
                   <li key={text} className="flex items-start gap-3 text-[13px] text-[var(--tn-fg-2)]">
-                    <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-[#2b1f1f] text-[11px] font-semibold text-[var(--tn-accent)]">
+                    <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full bg-[#131313] text-[11px] font-semibold text-[var(--tn-accent)]">
                       {index + 1}
                     </span>
                     {text}
@@ -410,7 +410,7 @@ export function SizeAdvisorPanel({
                   <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-[var(--tn-fg-3)] px-3 py-2 border-b border-[var(--tn-border)]">
                     Ảnh tham khảo
                   </p>
-                  <div className="relative aspect-[3/4] bg-[#2b1f1f]/5">
+                  <div className="relative aspect-[3/4] bg-[#131313]/5">
                     {generatedImageUrl ? (
                       <ClickablePreviewImage
                         src={generatedImageUrl}

@@ -12,8 +12,8 @@ export function formatOrderStatus(orderStatus: string, paymentStatus: string): s
 
 export function orderStatusColor(label: string): string {
   if (label === 'Đã giao' || label === 'Đã xác nhận') return 'text-[var(--tn-success)]';
-  if (label === 'Chờ thanh toán') return 'text-amber-600';
-  if (label === 'Đang giao') return 'text-blue-500';
+  if (label === 'Chờ thanh toán') return 'text-[var(--tn-fg-1)]';
+  if (label === 'Đang giao') return 'text-[var(--tn-fg-1)]';
   if (label === 'Đã huỷ') return 'text-[var(--tn-danger)]';
-  return 'text-[var(--tn-accent)]';
+  return 'text-[var(--tn-fg-2)]';
 }

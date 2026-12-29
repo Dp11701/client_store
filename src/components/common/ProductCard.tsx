@@ -18,6 +18,8 @@ interface ProductCardProps {
   variant?: 'grid' | 'list' | 'wishlist';
   /** Timestamp label shown below card (e.g. "Lưu 3 ngày trước") */
   savedLabel?: string;
+  /** Share the image with the PDP via a view transition. Turn off where the same product can appear twice on a page. */
+  sharedTransition?: boolean;
 }
 
 // ── List variant ─────────────────────────────────────────────────────────────
@@ -51,18 +53,18 @@ function ProductCardList({ product }: Readonly<{ product: Product }>) {
         <p className="text-eyebrow text-[var(--tn-fg-2)] mb-1">{product.collection}</p>
         <Link
           href={`/san-pham/${product.slug}`}
-          className="font-display italic text-[18px] text-[var(--tn-fg-1)]
-                     hover:text-[var(--tn-primary)] transition-colors leading-snug block mb-2"
+          className="font-display font-medium text-[20px] text-[var(--tn-fg-1)]
+                     hover:text-[var(--tn-fg-2)] transition-colors leading-[1.2] block mb-2"
         >
           {product.title}
         </Link>
         <StarRating rating={product.rating} size="sm" />
         <div className="flex items-baseline gap-2 mt-2">
-          <span className="text-[14px] font-semibold text-[var(--tn-fg-1)]">
+          <span className="text-[12.5px] text-[var(--tn-fg-1)] font-mono">
             {formatVND(product.price)}
           </span>
           {product.originalPrice && (
-            <span className="text-[13px] text-[var(--tn-fg-3)] line-through">
+            <span className="text-[12px] text-[var(--tn-fg-3)] line-through font-mono">
               {formatVND(product.originalPrice)}
             </span>
           )}
@@ -78,6 +80,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   product,
   variant = 'grid',
   savedLabel,
+  sharedTransition = true,
 }) => {
   const [isQuickOpen, setIsQuickOpen] = useState(false);
   const [addedMsg, setAddedMsg] = useState(false);
@@ -147,7 +150,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
       {/* ── Image wrapper ── */}
       <div
         className="relative aspect-3/4 bg-(--tn-accent-soft) overflow-hidden"
-        style={{ viewTransitionName: `product-img-${product.id}` }}
+        style={sharedTransition ? { viewTransitionName: `product-img-${product.id}` } : undefined}
       >
         <Link href={`/san-pham/${product.slug}`} className="block absolute inset-0">
           <Image
@@ -163,11 +166,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
         {/* Badges */}
         {(product.isSale || product.isNew) && (
           <div className="absolute top-3 left-3 flex flex-col gap-1.5 pointer-events-none">
-            {product.isSale && (
-              <Badge variant="sale">SALE -{discountPct}%</Badge>
+            {product.isSale && discountPct > 0 && (
+              <Badge variant="sale">-{discountPct}%</Badge>
             )}
             {product.isNew && (
-              <Badge variant="new">MỚI</Badge>
+              <Badge variant="new">Mới</Badge>
             )}
           </div>
         )}
@@ -178,9 +181,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
           onClick={handleWishlist}
           aria-label={isWishlisted ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}
           className="absolute top-3 right-3 w-9 h-9 rounded-circle
-                     bg-white/90 hover:bg-white
+                     bg-[var(--tn-bg-surface)]/90 hover:bg-[var(--tn-bg-surface)]
                      flex items-center justify-center
-                     transition-all duration-fast"
+                     transition-all duration-fast active:scale-[0.94]"
         >
           <svg
             className={cn('w-4 h-4 transition-colors', isWishlisted
@@ -200,10 +203,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
           <button
             type="button"
             onClick={handleAddToCart}
-            className="absolute bottom-0 left-0 right-0
+            className="absolute bottom-2.5 left-2.5 right-2.5 rounded-button
                        bg-[var(--tn-fg-1)] text-white
-                       py-3 text-[11px] font-medium uppercase tracking-[0.18em]
-                       translate-y-0 md:translate-y-full md:group-hover:translate-y-0
+                       py-3 text-[12.5px] font-medium
+                       translate-y-0 md:translate-y-[130%] md:group-hover:translate-y-0
                        focus-visible:translate-y-0
                        transition-transform duration-[250ms]
                        disabled:opacity-50"
@@ -216,9 +219,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* "Đã thêm" feedback */}
         {addedMsg && (
-          <div className="absolute bottom-0 left-0 right-0
+          <div className="absolute bottom-2.5 left-2.5 right-2.5 rounded-button
                           bg-[var(--tn-success)] text-white
-                          py-3 text-[11px] font-medium uppercase tracking-[0.18em]
+                          py-3 text-[12.5px] font-medium
                           flex items-center justify-center gap-2">
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
@@ -291,7 +294,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
                 <button
                   onClick={handleAddToCart}
                   className="flex-1 bg-[var(--tn-fg-1)] text-white
-                             py-2.5 text-[11px] font-medium uppercase tracking-[0.14em]
+                             py-2.5 text-[12.5px] font-medium
                              rounded-button transition-opacity hover:opacity-90"
                 >
                   Thêm vào giỏ
@@ -321,8 +324,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
         {/* Title — Cormorant italic 18px weight 500 */}
         <Link
           href={`/san-pham/${product.slug}`}
-          className="font-display italic text-[18px] font-medium text-[var(--tn-fg-1)]
-                     hover:text-[var(--tn-primary)] transition-colors leading-snug
+          className="font-display font-medium text-[20px] md:text-[21px] text-[var(--tn-fg-1)]
+                     hover:text-[var(--tn-fg-2)] transition-colors leading-[1.2]
                      line-clamp-2"
         >
           {product.title}
@@ -330,11 +333,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Price row */}
         <div className="flex items-baseline gap-2 mt-0.5">
-          <span className="text-[14px] font-semibold text-[var(--tn-fg-1)] font-body">
+          <span className="text-[12.5px] text-[var(--tn-fg-1)] font-mono">
             {formatVND(product.price)}
           </span>
           {product.originalPrice && (
-            <span className="text-[13px] text-[var(--tn-fg-3)] line-through font-body">
+            <span className="text-[12px] text-[var(--tn-fg-3)] line-through font-mono">
               {formatVND(product.originalPrice)}
             </span>
           )}

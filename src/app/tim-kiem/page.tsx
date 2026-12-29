@@ -2,6 +2,7 @@
 
 import React, { Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { ArrowRight, Search, X } from 'lucide-react';
 import ProductCard from '@/components/common/ProductCard';
 import { fetchProducts } from '@/lib/api';
 import type { Product } from '@/types';
@@ -11,8 +12,8 @@ import { cn } from '@/lib/utils';
 const SORT_OPTIONS = [
   { value: 'relevance',   label: 'Liên quan nhất' },
   { value: 'newest',      label: 'Mới nhất' },
-  { value: 'price-asc',   label: 'Giá: Thấp → Cao' },
-  { value: 'price-desc',  label: 'Giá: Cao → Thấp' },
+  { value: 'price-asc',   label: 'Giá thấp đến cao' },
+  { value: 'price-desc',  label: 'Giá cao đến thấp' },
   { value: 'rating',      label: 'Đánh giá cao nhất' },
   { value: 'popular',     label: 'Bán chạy nhất' },
 ] as const;
@@ -22,8 +23,8 @@ type SortValue = (typeof SORT_OPTIONS)[number]['value'];
 const PRICE_RANGES = [
   { label: 'Tất cả',           min: 0,         max: Infinity },
   { label: 'Dưới 1.000.000đ',  min: 0,         max: 1_000_000 },
-  { label: '1 – 2 triệu',      min: 1_000_000, max: 2_000_000 },
-  { label: '2 – 3 triệu',      min: 2_000_000, max: 3_000_000 },
+  { label: '1 - 2 triệu',      min: 1_000_000, max: 2_000_000 },
+  { label: '2 - 3 triệu',      min: 2_000_000, max: 3_000_000 },
   { label: 'Trên 3 triệu',     min: 3_000_000, max: Infinity },
 ] as const;
 
@@ -114,12 +115,11 @@ function SearchContent() {
     router.replace(`/tim-kiem?${params.toString()}`, { scroll: false });
   }
 
-  const headerTitle =
-    query.trim()
-      ? 'Kết quả tìm kiếm'
-      : activeTag !== 'Tất cả'
-        ? activeTag
-        : 'Khám phá bộ sưu tập';
+  const [titleLead, titleAccent] = query.trim()
+    ? ['Kết quả', 'tìm kiếm']
+    : activeTag !== 'Tất cả'
+      ? ['Tìm trong', activeTag.toLowerCase()]
+      : ['Khám phá', 'bộ sưu tập'];
 
   // ── Filtered + sorted results ──
   const results = useMemo(() => {
@@ -170,14 +170,13 @@ function SearchContent() {
   }, [inputValue, catalog]);
 
   return (
-    <div className="min-h-screen bg-[var(--tn-bg-page)] pb-20 md:pb-0">
+    <div className="min-h-[100dvh] bg-[var(--tn-bg-page)] pb-20 md:pb-0">
 
       {/* ── Search header ─────────────────────────────────────────────────── */}
-      <div className="border-b border-[var(--tn-border)] px-6 md:px-12 pt-10 pb-8 md:pb-10">
-        <div className="max-w-3xl mx-auto">
-          <p className="text-eyebrow text-[var(--tn-fg-2)] mb-3">TÌM KIẾM</p>
-          <h1 className="font-display italic text-[32px] md:text-[40px] text-[var(--tn-fg-1)] leading-tight mb-6 md:mb-8">
-            {headerTitle}
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 pt-10 md:pt-14">
+        <div className="max-w-[860px]">
+          <h1 className="font-display font-medium text-[40px] md:text-[56px] leading-[1.1] text-[var(--tn-fg-1)] mb-8 md:mb-10">
+            {titleLead} <em className="text-[var(--tn-fg-2)]">{titleAccent}</em>
           </h1>
 
           <div className="relative">
@@ -189,87 +188,62 @@ function SearchContent() {
               }}
               role="search"
             >
-              <div
-                className={cn(
-                  'flex flex-col sm:flex-row sm:items-stretch gap-2 sm:gap-0',
-                  'rounded-button border bg-white shadow-sm overflow-hidden',
-                  'transition-colors duration-fast focus-within:border-[var(--tn-fg-1)]',
-                  'border-[var(--tn-border-strong)]'
-                )}
-              >
-                <div className="flex flex-1 items-center min-w-0">
-                  <svg
-                    className="w-[18px] h-[18px] ml-4 shrink-0 text-[var(--tn-fg-3)]"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.5}
-                      d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
-                    />
-                  </svg>
-                  <input
-                    ref={inputRef}
-                    type="search"
-                    value={inputValue}
-                    onChange={(e) => {
-                      setInputValue(e.target.value);
-                      setShowSuggest(true);
+              <div className="flex items-center gap-3 border-b border-[var(--tn-fg-1)] pb-3 focus-within:border-b-2 focus-within:pb-[11px]">
+                <Search size={20} strokeWidth={1.5} className="shrink-0 text-[var(--tn-fg-3)]" aria-hidden />
+                <input
+                  ref={inputRef}
+                  type="search"
+                  value={inputValue}
+                  onChange={(e) => {
+                    setInputValue(e.target.value);
+                    setShowSuggest(true);
+                  }}
+                  onBlur={() => setTimeout(() => setShowSuggest(false), 150)}
+                  onFocus={() => setShowSuggest(true)}
+                  placeholder="Tìm đầm, áo, vest, phụ kiện…"
+                  aria-label="Tìm kiếm sản phẩm"
+                  className={cn(
+                    'flex-1 min-w-0 h-11 md:h-12 bg-transparent',
+                    'font-display text-[24px] md:text-[30px] text-[var(--tn-fg-1)]',
+                    'placeholder:text-[var(--tn-fg-3)]',
+                    'outline-none border-0 [&::-webkit-search-cancel-button]:hidden'
+                  )}
+                />
+                {inputValue ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInputValue('');
+                      submitSearch('');
+                      inputRef.current?.focus();
                     }}
-                    onBlur={() => setTimeout(() => setShowSuggest(false), 150)}
-                    onFocus={() => setShowSuggest(true)}
-                    placeholder="Tìm đầm, áo, vest, phụ kiện…"
-                    aria-label="Tìm kiếm sản phẩm"
-                    className={cn(
-                      'flex-1 min-w-0 h-12 sm:h-[52px] px-3 sm:px-4',
-                      'font-body text-[15px] text-[var(--tn-fg-1)] bg-transparent',
-                      'placeholder:text-[var(--tn-fg-3)]',
-                      'outline-none border-0'
-                    )}
-                  />
-                  {inputValue ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInputValue('');
-                        submitSearch('');
-                        inputRef.current?.focus();
-                      }}
-                      className="mr-2 p-2 text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] transition-colors shrink-0"
-                      aria-label="Xoá"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </button>
-                  ) : null}
-                </div>
+                    className="w-9 h-9 flex items-center justify-center rounded-circle text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] hover:bg-[var(--tn-bg-elevated)] transition-colors shrink-0"
+                    aria-label="Xoá từ khoá"
+                  >
+                    <X size={16} strokeWidth={1.5} aria-hidden />
+                  </button>
+                ) : null}
                 <button
                   type="submit"
+                  aria-label="Tìm kiếm"
                   className={cn(
-                    'h-12 sm:h-[52px] shrink-0 whitespace-nowrap',
-                    'px-6 sm:px-8',
-                    'bg-[var(--tn-primary)] text-white',
-                    'font-body text-[13px] font-medium tracking-[0.06em]',
-                    'transition-colors duration-fast',
-                    'hover:bg-[var(--tn-primary-hover)] active:bg-[var(--tn-primary-press)]',
-                    'sm:border-l sm:border-[var(--tn-border-strong)]'
+                    'h-10 md:h-11 shrink-0 inline-flex items-center gap-2 px-4 md:px-5 rounded-button',
+                    'bg-[var(--tn-primary)] text-white font-body text-[13.5px] font-medium whitespace-nowrap',
+                    'transition-colors duration-fast active:scale-[0.98]',
+                    'hover:bg-[var(--tn-primary-hover)] active:bg-[var(--tn-primary-press)]'
                   )}
                 >
-                  Tìm kiếm
+                  <span className="hidden sm:inline">Tìm kiếm</span>
+                  <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
                 </button>
               </div>
             </form>
 
             {showSuggest && suggestions.length > 0 ? (
               <div
-                className="absolute top-full left-0 right-0 z-50 mt-1
-                           bg-white border border-[var(--tn-border-strong)] rounded-button
-                           shadow-md overflow-hidden"
+                className="absolute top-full left-0 right-0 z-50 mt-2
+                           bg-[var(--tn-bg-surface)] border border-[var(--tn-border-strong)] rounded-button
+                           shadow-[0_18px_40px_-18px_rgba(19,19,19,0.28)] overflow-hidden"
               >
                 {suggestions.map((p) => (
                   <button
@@ -283,24 +257,11 @@ function SearchContent() {
                     className="w-full text-left px-4 py-3 flex items-center gap-3
                                hover:bg-[var(--tn-accent-soft)] transition-colors"
                   >
-                    <svg
-                      className="w-4 h-4 text-[var(--tn-fg-3)] shrink-0"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                      aria-hidden
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
-                      />
-                    </svg>
+                    <Search size={15} strokeWidth={1.5} className="text-[var(--tn-fg-3)] shrink-0" aria-hidden />
                     <span className="text-[14px] text-[var(--tn-fg-1)] font-body truncate">
                       {highlight(p.title, inputValue)}
                     </span>
-                    <span className="ml-auto text-[12px] text-[var(--tn-fg-3)] font-body shrink-0 hidden sm:inline">
+                    <span className="ml-auto font-mono text-[10.5px] uppercase tracking-[0.1em] text-[var(--tn-fg-3)] shrink-0 hidden sm:inline">
                       {p.collection}
                     </span>
                   </button>
@@ -322,11 +283,11 @@ function SearchContent() {
                 aria-selected={activeTag === tag}
                 onClick={() => selectTag(tag)}
                 className={cn(
-                  'shrink-0 px-4 py-2 text-[12px] font-medium font-body tracking-[0.04em]',
-                  'border rounded-button transition-colors duration-fast',
+                  'shrink-0 px-4 py-2 text-[12.5px] font-body',
+                  'border rounded-pill transition-colors duration-fast',
                   activeTag === tag
-                    ? 'bg-[var(--tn-fg-1)] text-white border-[var(--tn-fg-1)]'
-                    : 'bg-white border-[var(--tn-border-strong)] text-[var(--tn-fg-2)] hover:border-[var(--tn-fg-1)] hover:text-[var(--tn-fg-1)]'
+                    ? 'bg-[var(--tn-fg-1)] text-[var(--tn-bg-surface)] border-[var(--tn-fg-1)]'
+                    : 'border-[var(--tn-border-strong)] text-[var(--tn-fg-2)] hover:border-[var(--tn-fg-1)] hover:text-[var(--tn-fg-1)]'
                 )}
               >
                 {tag}
@@ -337,25 +298,25 @@ function SearchContent() {
       </div>
 
       {/* ── Results area ─────────────────────────────────────────────────── */}
-      <div className="max-w-[1440px] mx-auto px-6 md:px-12 py-8 md:py-10">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 pt-10 md:pt-12 pb-12 md:pb-20">
 
         {/* Toolbar: count + filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pt-5 border-t border-[var(--tn-border-strong)]">
           <div>
             {query ? (
-              <p className="font-display italic text-[22px] text-[var(--tn-fg-1)]">
+              <p className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--tn-fg-2)]">
                 {results.length > 0
-                  ? <>{results.length} kết quả cho &ldquo;<em>{query}</em>&rdquo;</>
-                  : <>Không có kết quả cho &ldquo;<em>{query}</em>&rdquo;</>
+                  ? <>{String(results.length).padStart(2, '0')} kết quả cho &ldquo;{query}&rdquo;</>
+                  : <>Không có kết quả cho &ldquo;{query}&rdquo;</>
                 }
               </p>
             ) : activeTag !== 'Tất cả' ? (
-              <p className="font-display italic text-[22px] text-[var(--tn-fg-1)]">
-                {results.length} sản phẩm · {activeTag}
+              <p className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--tn-fg-2)]">
+                {String(results.length).padStart(2, '0')} sản phẩm / {activeTag}
               </p>
             ) : (
-              <p className="font-display italic text-[22px] text-[var(--tn-fg-1)]">
-                {results.length} sản phẩm
+              <p className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--tn-fg-2)]">
+                {String(results.length).padStart(2, '0')} sản phẩm
               </p>
             )}
           </div>
@@ -365,8 +326,8 @@ function SearchContent() {
             <select
               value={priceIdx}
               onChange={(e) => setPriceIdx(Number(e.target.value))}
-              className="font-body text-[12px] text-[var(--tn-fg-1)] bg-[var(--tn-bg-surface)]
-                         border border-[var(--tn-border-strong)] px-3 py-2 rounded-button
+              className="font-body text-[12.5px] text-[var(--tn-fg-1)] bg-[var(--tn-bg-surface)]
+                         border border-[var(--tn-border-strong)] px-3 py-2.5 rounded-button
                          outline-none focus:border-[var(--tn-fg-1)] transition-colors cursor-pointer"
               aria-label="Lọc theo giá"
             >
@@ -379,8 +340,8 @@ function SearchContent() {
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as SortValue)}
-              className="font-body text-[12px] text-[var(--tn-fg-1)] bg-[var(--tn-bg-surface)]
-                         border border-[var(--tn-border-strong)] px-3 py-2 rounded-button
+              className="font-body text-[12.5px] text-[var(--tn-fg-1)] bg-[var(--tn-bg-surface)]
+                         border border-[var(--tn-border-strong)] px-3 py-2.5 rounded-button
                          outline-none focus:border-[var(--tn-fg-1)] transition-colors cursor-pointer"
               aria-label="Sắp xếp"
             >
@@ -397,16 +358,10 @@ function SearchContent() {
         )}
 
         {!catalogLoading && results.length === 0 && (
-          <div className="py-24 text-center">
-            <svg
-              className="w-12 h-12 mx-auto text-[var(--tn-fg-3)] mb-4"
-              fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1}
-                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-            </svg>
-            <h2 className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-3">
-              Không tìm thấy sản phẩm
+          <div className="py-20 md:py-24 text-center">
+            <Search size={36} strokeWidth={1} className="mx-auto text-[var(--tn-fg-3)] mb-5" aria-hidden />
+            <h2 className="font-display font-medium text-[34px] md:text-[44px] leading-[1.12] text-[var(--tn-fg-1)] mb-3">
+              Không tìm thấy <em className="text-[var(--tn-fg-2)]">sản phẩm</em>
             </h2>
             <p className="text-[14px] text-[var(--tn-fg-2)] mb-8 max-w-xs mx-auto">
               Hãy thử từ khoá khác hoặc điều chỉnh bộ lọc của bạn.
@@ -417,11 +372,12 @@ function SearchContent() {
               {['Đầm midi', 'Áo sơ mi lụa', 'Vest công sở', 'Áo blazer'].map((s) => (
                 <button
                   key={s}
+                  type="button"
                   onClick={() => { setInputValue(s); submitSearch(s); }}
                   className="px-4 py-2 border border-[var(--tn-border-strong)]
-                             text-[12px] font-body text-[var(--tn-fg-2)]
+                             text-[12.5px] font-body text-[var(--tn-fg-2)]
                              hover:border-[var(--tn-fg-1)] hover:text-[var(--tn-fg-1)]
-                             transition-colors rounded-button"
+                             transition-colors rounded-pill"
                 >
                   {s}
                 </button>
@@ -432,7 +388,7 @@ function SearchContent() {
 
         {/* ── Product grid ── */}
         {results.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-10">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
             {results.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -441,17 +397,20 @@ function SearchContent() {
 
         {/* ── Popular when empty query ── */}
         {!query && !catalogLoading && results.length > 0 && results.length === catalog.length && (
-          <div className="mt-16 pt-16 border-t border-[var(--tn-border)]">
-            <p className="text-eyebrow text-[var(--tn-fg-2)] mb-3">GỢI Ý PHỔ BIẾN</p>
-            <div className="flex flex-wrap gap-3">
+          <div className="mt-16 pt-10 border-t border-[var(--tn-border)]">
+            <h2 className="font-display font-medium text-[26px] leading-[1.15] text-[var(--tn-fg-1)] mb-5">
+              Gợi ý phổ biến
+            </h2>
+            <div className="flex flex-wrap gap-2">
               {['Đầm công sở', 'Áo sơ mi lụa', 'Vest blazer', 'Phụ kiện', 'Sale', 'Mới về'].map((s) => (
                 <button
                   key={s}
+                  type="button"
                   onClick={() => { setInputValue(s); submitSearch(s); }}
-                  className="px-5 py-2.5 border border-[var(--tn-border-strong)]
-                             font-body text-[13px] text-[var(--tn-fg-1)]
-                             hover:bg-[var(--tn-fg-1)] hover:text-white hover:border-[var(--tn-fg-1)]
-                             transition-all duration-fast rounded-button"
+                  className="px-4 py-2 border border-[var(--tn-border-strong)]
+                             font-body text-[12.5px] text-[var(--tn-fg-2)]
+                             hover:border-[var(--tn-fg-1)] hover:text-[var(--tn-fg-1)]
+                             transition-colors duration-fast rounded-pill"
                 >
                   {s}
                 </button>
@@ -469,7 +428,7 @@ export default function SearchPage() {
   return (
     <Suspense fallback={
       <div className="min-h-screen flex items-center justify-center">
-        <span className="font-display italic text-[22px] text-[var(--tn-fg-3)]">Đang tải…</span>
+        <span className="text-[15px] text-[var(--tn-fg-3)]">Đang tải…</span>
       </div>
     }>
       <SearchContent />

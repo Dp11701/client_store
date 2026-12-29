@@ -22,10 +22,10 @@ export const buttonVariants = cva(
   [
     // Base
     'inline-flex items-center justify-center gap-2',
-    'font-body font-medium',
-    'uppercase tracking-[0.08em]',
+    'font-body font-medium whitespace-nowrap',
+    'tracking-[0.005em]',
     'rounded-button',
-    'transition-all duration-fast',
+    'transition-all duration-fast active:scale-[0.98]',
     'focus:outline-none focus-visible:outline-[2px] focus-visible:outline-offset-2 focus-visible:outline-[var(--tn-fg-1)]',
     'disabled:opacity-50 disabled:cursor-not-allowed',
   ].join(' '),
@@ -64,9 +64,9 @@ export const buttonVariants = cva(
       },
 
       size: {
-        sm: 'px-[14px] py-[9px] text-[11px] tracking-[0.14em]',
-        md: 'px-[26px] py-[14px] text-[13px]',
-        lg: 'px-[32px] py-[16px] text-[14px]',
+        sm: 'px-[14px] py-[9px] text-[12.5px]',
+        md: 'px-[22px] py-[13px] text-[13.5px]',
+        lg: 'px-[28px] py-[16px] text-[14.5px]',
       },
 
       fullWidth: {

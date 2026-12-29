@@ -59,23 +59,23 @@ export function Countdown({
   if (format === 'inline') {
     const textClass =
       size === 'sm'
-        ? 'font-display text-[22px] md:text-[26px] text-white leading-none'
-        : 'font-display text-[26px] md:text-[28px] text-white leading-none';
+        ? 'font-mono tabular-nums text-[18px] md:text-[20px] leading-none'
+        : 'font-mono tabular-nums text-[20px] md:text-[22px] leading-none';
 
     return (
       <p className={cn(textClass, className)} aria-live="polite">
-        <span className="text-[var(--tn-accent)]">{pad(left.h)}</span>
-        <span className="text-white/70 text-[14px] md:text-[16px] font-body font-normal mx-1">
+        <span suppressHydrationWarning>{pad(left.h)}</span>
+        <span className="opacity-60 text-[12px] md:text-[13px] font-body font-normal mx-1">
           giờ
         </span>
-        <span className="text-[var(--tn-accent)]">:</span>
-        <span className="text-[var(--tn-accent)] ml-1">{pad(left.m)}</span>
-        <span className="text-white/70 text-[14px] md:text-[16px] font-body font-normal mx-1">
+        <span className="opacity-40">:</span>
+        <span className="ml-1" suppressHydrationWarning>{pad(left.m)}</span>
+        <span className="opacity-60 text-[12px] md:text-[13px] font-body font-normal mx-1">
           phút
         </span>
-        <span className="text-[var(--tn-accent)]">:</span>
-        <span className="text-[var(--tn-accent)] ml-1">{pad(left.s)}</span>
-        <span className="text-white/70 text-[14px] md:text-[16px] font-body font-normal ml-1">
+        <span className="opacity-40">:</span>
+        <span className="ml-1" suppressHydrationWarning>{pad(left.s)}</span>
+        <span className="opacity-60 text-[12px] md:text-[13px] font-body font-normal ml-1">
           giây
         </span>
       </p>
@@ -84,18 +84,18 @@ export function Countdown({
 
   const numClass =
     size === 'sm'
-      ? 'font-display text-[24px] leading-none text-white'
-      : 'font-display text-[28px] leading-none text-white';
+      ? 'font-mono tabular-nums text-[20px] leading-none'
+      : 'font-mono tabular-nums text-[24px] leading-none';
 
   const labelClass =
     size === 'sm'
-      ? 'text-[8px] uppercase tracking-[0.12em] text-white/60 mt-1'
-      : 'text-[9px] uppercase tracking-[0.14em] text-white/70 mt-1';
+      ? 'font-mono text-[9px] uppercase tracking-[0.12em] opacity-60 mt-1.5'
+      : 'font-mono text-[9.5px] uppercase tracking-[0.14em] opacity-60 mt-1.5';
 
   const sepClass =
     size === 'sm'
-      ? 'font-display text-[20px] text-[var(--tn-accent)] leading-none pb-4'
-      : 'font-display text-[24px] text-[var(--tn-accent)] leading-none pb-4';
+      ? 'font-mono text-[16px] opacity-40 leading-none pb-4'
+      : 'font-mono text-[18px] opacity-40 leading-none pb-4';
 
   const units = [
     { value: left.h, label: 'Giờ' },
@@ -108,7 +108,7 @@ export function Countdown({
       {units.map(({ value, label }, i) => (
         <div key={label} className="flex items-center gap-3">
           <div className="text-center min-w-[2ch]">
-            <div className={numClass}>{pad(value)}</div>
+            <div className={numClass} suppressHydrationWarning>{pad(value)}</div>
             <div className={labelClass}>{label}</div>
           </div>
           {i < 2 && <span className={sepClass}>:</span>}

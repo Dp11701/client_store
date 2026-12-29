@@ -97,12 +97,12 @@ export default function QrWaitingClient() {
 
       {/* Header */}
       <div className="text-center mb-8">
-        <h1 className="font-display italic text-[32px] md:text-[40px] text-[var(--tn-fg-1)] leading-tight mb-2">
-          Quét mã để thanh toán
+        <h1 className="font-display font-medium text-[36px] md:text-[48px] leading-[1.12] text-[var(--tn-fg-1)] mb-3">
+          Quét mã <em className="text-[var(--tn-fg-2)]">để thanh toán</em>
         </h1>
         <p className="text-[14px] text-[var(--tn-fg-2)] font-body">
           Mã đơn hàng:{' '}
-          <span className="font-semibold text-[var(--tn-fg-1)]">
+          <span className="font-mono text-[13px] text-[var(--tn-fg-1)]">
             TNG-{String(order.orderCode).slice(-6)}
           </span>
         </p>
@@ -123,7 +123,7 @@ export default function QrWaitingClient() {
       </div>
 
       {/* Transfer info */}
-      <div className="bg-[var(--tn-bg-surface)] border border-[var(--tn-border)] p-5 space-y-3 mb-6">
+      <div className="bg-[var(--tn-bg-surface)] p-5 md:p-6 space-y-3.5 mb-6">
         <Row label="Ngân hàng"       value={BANK_CODE} />
         <Row label="Số tài khoản"    value={ACCOUNT_NO} copyable />
         <Row label="Tên tài khoản"   value={ACCOUNT_NAME} />
@@ -133,7 +133,7 @@ export default function QrWaitingClient() {
 
       {/* Status indicator */}
       <div className="flex items-center justify-center gap-2 mb-6">
-        <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+        <span className="w-2 h-2 rounded-full bg-[var(--tn-fg-1)] motion-safe:animate-pulse" aria-hidden />
         <p className="text-[13px] text-[var(--tn-fg-2)] font-body">
           Đang chờ xác nhận thanh toán…
         </p>
@@ -177,14 +177,14 @@ function Row({
     <div className="flex items-center justify-between gap-4">
       <span className="text-[13px] text-[var(--tn-fg-2)] font-body flex-shrink-0">{label}</span>
       <div className="flex items-center gap-2 min-w-0">
-        <span className={`text-[13px] font-body truncate ${highlight ? 'font-semibold text-[var(--tn-fg-1)]' : 'text-[var(--tn-fg-1)]'}`}>
+        <span className={`text-[13px] truncate text-[var(--tn-fg-1)] ${highlight ? 'font-mono font-medium' : 'font-body'}`}>
           {value}
         </span>
         {copyable && (
           <button
             type="button"
             onClick={copy}
-            className="text-[11px] font-body text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] flex-shrink-0 border border-[var(--tn-border)] px-2 py-0.5 transition-colors"
+            className="text-[11px] font-body text-[var(--tn-fg-3)] hover:text-[var(--tn-fg-1)] flex-shrink-0 border border-[var(--tn-border-strong)] rounded-pill px-2.5 py-0.5 transition-colors"
           >
             {copied ? 'Đã chép' : 'Chép'}
           </button>

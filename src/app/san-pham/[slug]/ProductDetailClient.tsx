@@ -216,11 +216,11 @@ export default function ProductDetailClient({
 
   return (
     <div className="bg-[var(--tn-bg-page)] pb-28 md:pb-0">
-      <div className="max-w-[1440px] mx-auto px-6 md:px-12 py-6 md:py-10">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-10 py-6 md:py-8">
 
         {/* Breadcrumb */}
         <nav
-          className="flex flex-wrap gap-x-2 gap-y-1 mb-6 md:mb-8 text-[12px] text-[var(--tn-fg-3)]"
+          className="text-eyebrow flex flex-wrap gap-x-2 gap-y-1 mb-4 md:mb-6 text-[var(--tn-fg-3)]"
           aria-label="Breadcrumb"
         >
           <Link href="/" className="hover:text-[var(--tn-fg-1)] transition-colors">
@@ -246,17 +246,15 @@ export default function ProductDetailClient({
           <span className="text-[var(--tn-fg-1)]">{activeProduct.title}</span>
         </nav>
 
-        {/* Gallery + detail — 64px | 1fr | 460px */}
-        <div className="grid grid-cols-1 lg:grid-cols-[64px_1fr_460px] gap-4 lg:gap-6 mb-16 md:mb-20">
+        {/* The piece on its hanger | detail */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] gap-10 lg:gap-16 xl:gap-24 mb-16 md:mb-24">
           <ProductGallery
             productId={activeProduct.id}
             title={activeProduct.title}
             images={allImages}
-            isSale={activeProduct.isSale}
-            discountPct={discountPct}
           />
 
-          <div className="order-3 flex flex-col gap-5 lg:max-w-[460px] lg:ml-auto w-full">
+          <div className="order-3 flex flex-col gap-5 w-full lg:pt-12">
             <div className="flex flex-wrap items-center gap-2">
               {activeProduct.collection ? (
                 <p className="text-eyebrow text-[var(--tn-primary)]">{activeProduct.collection}</p>
@@ -274,8 +272,11 @@ export default function ProductDetailClient({
             </div>
 
             <div className="flex items-start justify-between gap-3 -mt-1">
-              <h1 className="font-display italic text-[32px] md:text-[36px] font-medium text-[var(--tn-fg-1)] leading-tight">
-                {activeProduct.title}
+              <h1 className="font-display font-medium text-[38px] md:text-[50px] text-[var(--tn-fg-1)] leading-[1.08] tracking-[-0.01em] pb-1">
+                <span className="block">{activeProduct.title}</span>
+                {selectedColor ? (
+                  <em className="block text-[var(--tn-fg-2)]">màu {selectedColor.toLowerCase()}</em>
+                ) : null}
               </h1>
               <button
                 type="button"
@@ -309,27 +310,28 @@ export default function ProductDetailClient({
 
             <div>
               <div className="flex items-baseline gap-3 flex-wrap">
-                <span className="font-display text-[32px] text-[var(--tn-primary)] leading-none">
+                <span className="font-mono text-[19px] text-[var(--tn-fg-1)] leading-none">
                   {formatVND(activeProduct.price)}
                 </span>
                 {activeProduct.originalPrice && (
-                  <span className="text-[16px] text-[var(--tn-fg-3)] line-through">
+                  <span className="font-mono text-[14px] text-[var(--tn-fg-3)] line-through">
                     {formatVND(activeProduct.originalPrice)}
                   </span>
                 )}
               </div>
               {activeProduct.originalPrice && (
                 <div className="mt-2">
-                  <Badge variant="gold">
-                    Tiết kiệm {formatVND(activeProduct.originalPrice - activeProduct.price)}
+                  <Badge variant="sale">
+                    {discountPct > 0 ? `-${discountPct}% · ` : ''}Tiết kiệm{' '}
+                    {formatVND(activeProduct.originalPrice - activeProduct.price)}
                   </Badge>
                 </div>
               )}
             </div>
 
             {showSaleCountdown && saleEndDate && activeProduct.originalPrice && discountPct > 0 && (
-              <div className="bg-[var(--tn-fg-1)] text-white px-4 py-4 transition-opacity duration-300">
-                <p className="text-eyebrow text-[var(--tn-accent)] mb-2">
+              <div className="border border-[var(--tn-border-strong)] rounded-button text-[var(--tn-fg-1)] px-4 py-4 transition-opacity duration-300">
+                <p className="text-eyebrow text-[var(--tn-fg-3)] mb-2.5">
                   Flash sale kết thúc trong
                 </p>
                 <Countdown
@@ -392,7 +394,7 @@ export default function ProductDetailClient({
                       disabled={!isSizeAvailable(s)}
                       aria-pressed={selectedSize === s.size}
                       className={cn(
-                        'py-[14px] text-[14px] border transition-all duration-fast',
+                        'py-[13px] text-[13.5px] border rounded-button transition-all duration-fast',
                         selectedSize === s.size
                           ? 'bg-[var(--tn-fg-1)] text-white border-[var(--tn-fg-1)]'
                           : 'border-[var(--tn-border-strong)] text-[var(--tn-fg-1)] hover:border-[var(--tn-fg-1)]',
@@ -407,7 +409,7 @@ export default function ProductDetailClient({
                 <button
                   type="button"
                   onClick={() => openAdvisor('size')}
-                  className="mt-3 w-full text-left rounded-sm border border-dashed border-[var(--tn-border-strong)] px-3 py-2.5 hover:border-[var(--tn-primary)]/50 hover:bg-[var(--tn-bg-elevated)] transition-colors"
+                  className="mt-3 w-full text-left rounded-button border border-dashed border-[var(--tn-border-strong)] px-3 py-2.5 hover:border-[var(--tn-primary)]/50 hover:bg-[var(--tn-bg-elevated)] transition-colors"
                 >
                   <p className="text-[13px] font-medium text-[var(--tn-fg-1)]">Phân vân chọn size?</p>
                   <p className="text-[12px] text-[var(--tn-fg-3)] mt-0.5">
@@ -419,7 +421,7 @@ export default function ProductDetailClient({
 
             <div>
               <p className="text-[13px] font-medium text-[var(--tn-fg-1)] mb-3">Số lượng</p>
-              <div className="flex items-center border border-[var(--tn-border-strong)] w-fit h-10 mb-4">
+              <div className="flex items-center border border-[var(--tn-border-strong)] rounded-button overflow-hidden w-fit h-10 mb-4">
                 <button
                   type="button"
                   onClick={() => setQty(Math.max(1, qty - 1))}
@@ -449,7 +451,7 @@ export default function ProductDetailClient({
                 className={cn('mb-2 transition-all', addedMsg && '!bg-[var(--tn-success)]')}
               >
                 {addedMsg
-                  ? '✓ Đã thêm vào giỏ hàng'
+                  ? 'Đã thêm vào giỏ hàng'
                   : !inStock
                     ? 'Hết hàng'
                     : !canAdd
@@ -461,7 +463,7 @@ export default function ProductDetailClient({
                   href="/gio-hang"
                   className="block text-center text-[13px] text-[var(--tn-primary)] hover:underline mb-3"
                 >
-                  Xem giỏ hàng →
+                  Xem giỏ hàng
                 </Link>
               )}
               <Button
@@ -477,7 +479,7 @@ export default function ProductDetailClient({
             </div>
 
             {promoVoucher && (
-              <div className="flex items-center justify-between gap-4 p-4 border border-dashed border-[var(--tn-primary)]/50 bg-[var(--tn-bg-surface)]">
+              <div className="flex items-center justify-between gap-4 p-4 rounded-button border border-dashed border-[var(--tn-border-strong)] bg-[var(--tn-bg-surface)]">
                 <div className="min-w-0">
                   <p className="text-[13px] font-medium text-[var(--tn-fg-1)]">
                     Mã <span className="text-[var(--tn-primary)]">{promoVoucher.code}</span>
@@ -500,13 +502,13 @@ export default function ProductDetailClient({
                   type="button"
                   onClick={() => setSavedVoucher((v) => !v)}
                   className={cn(
-                    'flex-shrink-0 px-3 py-1.5 text-[11px] font-medium rounded-button border transition-all duration-300 uppercase tracking-[0.08em]',
+                    'flex-shrink-0 px-3.5 py-1.5 text-[12px] font-medium rounded-pill border transition-all duration-300',
                     savedVoucher
                       ? 'bg-[var(--tn-primary)] text-white border-[var(--tn-primary)]'
                       : 'border-[var(--tn-primary)] text-[var(--tn-primary)]'
                   )}
                 >
-                  {savedVoucher ? '✓ Đã lưu' : 'Lưu mã'}
+                  {savedVoucher ? 'Đã lưu' : 'Lưu mã'}
                 </button>
               </div>
             )}
@@ -596,7 +598,7 @@ export default function ProductDetailClient({
           {activeTab === 'Chi tiết sản phẩm' && (
             <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr] gap-10 md:gap-16">
               <div>
-                <h2 className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-4">
+                <h2 className="font-display font-medium text-[30px] leading-[1.15] text-[var(--tn-fg-1)] mb-4">
                   Câu chuyện thiết kế
                 </h2>
                 {activeProduct.description ? (
@@ -617,7 +619,7 @@ export default function ProductDetailClient({
               <div className="relative aspect-[3/4] bg-[var(--tn-accent-soft)] overflow-hidden">
                 <Image
                   src={allImages[1] ?? allImages[0]}
-                  alt={`${activeProduct.title} — chi tiết`}
+                  alt={`${activeProduct.title}, chi tiết`}
                   fill
                   sizes="(max-width: 768px) 100vw, 40vw"
                   className="object-cover"
@@ -628,11 +630,11 @@ export default function ProductDetailClient({
 
           {activeTab === 'Chất liệu & Bảo quản' && (
             <div className="max-w-2xl">
-              <h2 className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-6">
+              <h2 className="font-display font-medium text-[30px] leading-[1.15] text-[var(--tn-fg-1)] mb-6">
                 Chất liệu & Bảo quản
               </h2>
               <p className="text-[16px] text-[var(--tn-fg-2)] leading-relaxed mb-6">
-                {activeProduct.material || '—'}
+                {activeProduct.material || 'Đang cập nhật'}
                 {activeProduct.origin ? ` · Xuất xứ: ${activeProduct.origin}` : ''}
               </p>
               <ul className="space-y-3">
@@ -648,7 +650,7 @@ export default function ProductDetailClient({
 
           {activeTab === 'Hướng dẫn size' && (
             <div className="max-w-3xl">
-              <h2 className="font-display italic text-[28px] text-[var(--tn-fg-1)] mb-2">
+              <h2 className="font-display font-medium text-[30px] leading-[1.15] text-[var(--tn-fg-1)] mb-2">
                 {sizeChart.name}
               </h2>
               <p className="text-[14px] text-[var(--tn-fg-3)] mb-6">
@@ -698,7 +700,7 @@ export default function ProductDetailClient({
         <section className="mb-16 md:mb-20 border-t border-[var(--tn-border)] pt-12 md:pt-16">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 md:mb-10">
             <div>
-              <h2 className="font-display italic text-[32px] md:text-[36px] text-[var(--tn-fg-1)] leading-tight">
+              <h2 className="font-display font-medium text-[34px] md:text-[44px] text-[var(--tn-fg-1)] leading-[1.12]">
                 Khách hàng nói gì
               </h2>
               <p className="text-[14px] text-[var(--tn-fg-3)] mt-2">
@@ -713,7 +715,7 @@ export default function ProductDetailClient({
           <div className="grid grid-cols-1 md:grid-cols-[300px_1fr] gap-10 md:gap-16">
             <div>
               <div className="text-center md:text-left mb-6 pb-6 border-b border-[var(--tn-border)]">
-                <div className="font-display italic text-[56px] md:text-[64px] text-[var(--tn-fg-1)] leading-none mb-2">
+                <div className="font-display font-medium text-[56px] md:text-[64px] text-[var(--tn-fg-1)] leading-none mb-2">
                   {avgRating.toFixed(1)}
                 </div>
                 <StarRating rating={avgRating} size="md" />
@@ -728,7 +730,7 @@ export default function ProductDetailClient({
 
             <div className="flex flex-col justify-center">
               {reviewCount > 0 ? (
-                <div className="rounded-[var(--tn-radius-lg)] border border-[var(--tn-border)] bg-[var(--tn-bg-elevated)] p-6 md:p-8">
+                <div className="border-t border-[var(--tn-border)] pt-6 md:pt-8">
                   <p className="text-[15px] text-[var(--tn-fg-1)] leading-relaxed">
                     <span className="font-semibold">{reviewCount}</span> khách hàng đã đánh giá sản
                     phẩm này với điểm trung bình{' '}
@@ -748,12 +750,11 @@ export default function ProductDetailClient({
 
         {/* Related */}
         <section>
-          <p className="text-eyebrow text-[var(--tn-fg-2)] mb-2">GỢI Ý CHO BẠN</p>
-          <h2 className="font-display italic text-[36px] md:text-[40px] text-[var(--tn-fg-1)] mb-8 md:mb-10">
-            Có thể bạn cũng thích
+          <h2 className="font-display font-medium text-[34px] md:text-[44px] leading-[1.12] text-[var(--tn-fg-1)] mb-8 md:mb-10">
+            Có thể bạn <em className="text-[var(--tn-fg-2)]">cũng thích</em>
           </h2>
           {relatedProducts.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
               {relatedProducts.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
@@ -768,7 +769,7 @@ export default function ProductDetailClient({
       <div
         className="md:hidden fixed bottom-14 left-0 right-0 z-30
                       bg-[var(--tn-bg-surface)] border-t border-[var(--tn-border)]
-                      px-3 py-3 flex items-center gap-2 shadow-[0_-4px_24px_rgba(42,37,32,0.08)]"
+                      px-3 py-3 flex items-center gap-2 shadow-[0_-4px_24px_rgba(19,19,19,0.08)]"
       >
         <button
           type="button"

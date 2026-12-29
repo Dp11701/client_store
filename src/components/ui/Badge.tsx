@@ -23,18 +23,18 @@ import { cn } from '@/lib/utils';
 const badgeVariants = cva(
   [
     'inline-flex items-center gap-1',
-    'rounded-button',          // 2px — editorial, NOT pill
+    'rounded-pill',
     'px-[9px] py-[5px]',
-    'text-[10px] font-medium leading-none',
-    'uppercase tracking-[0.16em]',
-    'font-body',
+    'text-[10px] font-normal leading-none',
+    'uppercase tracking-[0.1em]',
+    'font-mono',
   ].join(' '),
   {
     variants: {
       variant: {
         dark:    'bg-[var(--tn-fg-1)] text-white',
         sale:    'bg-[var(--tn-danger)] text-white',
-        new:     'bg-white text-[var(--tn-fg-1)] border border-[var(--tn-fg-1)]',
+        new:     'bg-[var(--tn-bg-surface)] text-[var(--tn-fg-1)] border border-[var(--tn-fg-1)]',
         gold:    'bg-[var(--tn-accent)] text-[var(--tn-fg-1)]',
         success: 'bg-[var(--tn-success)] text-white',
       },
@@ -126,14 +126,14 @@ export function StarRating({
                   />
                   <path
                     d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"
-                    fill="var(--tn-accent)"
+                    fill="var(--tn-fg-1)"
                     clipPath={`url(#half-${i})`}
                   />
                 </>
               ) : (
                 <path
                   d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"
-                  fill={filled ? 'var(--tn-accent)' : 'var(--tn-fg-3)'}
+                  fill={filled ? 'var(--tn-fg-1)' : 'var(--tn-fg-3)'}
                   opacity={filled ? 1 : 0.25}
                 />
               )}

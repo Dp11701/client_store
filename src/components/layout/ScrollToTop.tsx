@@ -6,7 +6,12 @@ export default function ScrollToTop() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setVisible(window.scrollY > 480);
+    const onScroll = () => {
+      // On the home page the rail owns the first stretch of scroll; stay out of its way.
+      const rail = document.querySelector<HTMLElement>('.rail-scroll');
+      const threshold = rail ? rail.offsetTop + rail.offsetHeight - window.innerHeight * 0.4 : 480;
+      setVisible(window.scrollY > threshold);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -21,7 +26,7 @@ export default function ScrollToTop() {
       aria-label="Cuộn lên đầu trang"
       className="fixed bottom-20 md:bottom-8 right-4 md:right-8 z-30
                  w-11 h-11 rounded-circle
-                 bg-[var(--tn-fg-1)] text-white shadow-[0_4px_20px_rgba(42,37,32,0.2)]
+                 bg-[var(--tn-fg-1)] text-white shadow-[0_4px_20px_rgba(19,19,19,0.2)]
                  flex items-center justify-center
                  hover:bg-[var(--tn-primary-hover)] transition-all duration-fast
                  tn-fade-in"
