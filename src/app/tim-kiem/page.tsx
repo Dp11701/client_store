@@ -4,6 +4,7 @@ import React, { Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { ArrowRight, Search, X } from 'lucide-react';
 import ProductCard from '@/components/common/ProductCard';
+import Reveal from '@/components/common/Reveal';
 import { fetchProducts } from '@/lib/api';
 import type { Product } from '@/types';
 import { cn } from '@/lib/utils';
@@ -389,8 +390,10 @@ function SearchContent() {
         {/* ── Product grid ── */}
         {results.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
-            {results.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {results.map((product, i) => (
+              <Reveal key={product.id} delay={(i % 4) * 70}>
+                <ProductCard product={product} />
+              </Reveal>
             ))}
           </div>
         )}

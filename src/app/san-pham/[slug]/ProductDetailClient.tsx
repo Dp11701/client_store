@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Badge, { StarRating } from '@/components/ui/Badge';
 import ProductCard from '@/components/common/ProductCard';
+import Reveal from '@/components/common/Reveal';
 import { Countdown } from '@/components/ui/Countdown';
 import type { Category, Product, SizeChart, Voucher } from '@/types';
 import { synthesizeRatingDistribution } from '@/lib/rating-distribution';
@@ -215,7 +216,7 @@ export default function ProductDetailClient({
         : 'grid-cols-4 sm:grid-cols-5';
 
   return (
-    <div className="bg-[var(--tn-bg-page)] pb-28 md:pb-0">
+    <div className="tn-paper bg-[var(--tn-bg-page)] pb-28 md:pb-0">
       <div className="max-w-[1400px] mx-auto px-5 md:px-10 py-6 md:py-8">
 
         {/* Breadcrumb */}
@@ -750,13 +751,17 @@ export default function ProductDetailClient({
 
         {/* Related */}
         <section>
-          <h2 className="font-display font-medium text-[34px] md:text-[44px] leading-[1.12] text-[var(--tn-fg-1)] mb-8 md:mb-10">
-            Có thể bạn <em className="text-[var(--tn-fg-2)]">cũng thích</em>
-          </h2>
+          <Reveal>
+            <h2 className="font-display font-medium text-[34px] md:text-[44px] leading-[1.12] text-[var(--tn-fg-1)] mb-8 md:mb-10">
+              Có thể bạn <em className="text-[var(--tn-fg-2)]">cũng thích</em>
+            </h2>
+          </Reveal>
           {relatedProducts.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
-              {relatedProducts.map((p) => (
-                <ProductCard key={p.id} product={p} />
+              {relatedProducts.map((p, i) => (
+                <Reveal key={p.id} delay={i * 70}>
+                  <ProductCard product={p} />
+                </Reveal>
               ))}
             </div>
           ) : (

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { Hanger } from '@/components/home/RailStage';
+import StudioBackdrop from '@/components/common/StudioBackdrop';
 import { cn } from '@/lib/utils';
 
 function pad(n: number) {
@@ -58,6 +59,7 @@ export function ProductGallery({
 
   return (
     <div className="hang-stage order-1 lg:self-start lg:sticky lg:top-(--tn-header-h) pt-12 lg:pt-14 pb-2">
+      <StudioBackdrop />
       <div className="hang-rail" style={{ top: 'var(--hang-top)' }} aria-hidden />
 
       <Link
@@ -68,7 +70,8 @@ export function ProductGallery({
         <X className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden />
       </Link>
 
-      <div ref={pieceRef} className="hang-piece">
+      {/* Starts with one swing, as if just hung up. */}
+      <div ref={pieceRef} className="hang-piece" data-swing="true">
         <Hanger />
         <div
           className="rail-photo"
@@ -99,7 +102,7 @@ export function ProductGallery({
       </div>
 
       {count > 1 ? (
-        <div className="flex items-center justify-between gap-4 mt-6">
+        <div className="relative flex items-center justify-between gap-4 mt-6">
           <div className="flex items-center gap-2">
             <button
               type="button"

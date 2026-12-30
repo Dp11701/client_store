@@ -3,6 +3,11 @@
 import React, { useState, useMemo } from 'react';
 import Button from '@/components/ui/Button';
 import ProductCard from '@/components/common/ProductCard';
+import FadeImage from '@/components/common/FadeImage';
+import Reveal from '@/components/common/Reveal';
+import StudioBackdrop from '@/components/common/StudioBackdrop';
+import { getCategoryImageUrl } from '@/components/common/CategoryCard';
+import { Hanger } from '@/components/home/RailStage';
 import type { CategoryFacets } from '@/lib/api';
 import {
   PRICE_RANGES,
@@ -209,6 +214,8 @@ export default function CategoryPageClient({
 }: Readonly<CategoryPageClientProps>) {
   const categoryTitle = category?.name ?? slug.replace(/-/g, ' ');
   const categoryCount = facets.total;
+  // The category's own cover, else one of its products.
+  const coverUrl = getCategoryImageUrl(category ?? {}, catalog[0]?.image);
 
   // Filter state
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
@@ -294,23 +301,42 @@ export default function CategoryPageClient({
   };
 
   return (
-    <div className="bg-[var(--tn-bg-page)] min-h-[100dvh] pb-20 md:pb-0">
+    <div className="tn-paper bg-[var(--tn-bg-page)] min-h-[100dvh] pb-20 md:pb-0">
 
-      {/* ── Category hero ────────────────────────────────────────────────── */}
-      <div className="max-w-[1400px] mx-auto px-5 md:px-10 pt-10 md:pt-14">
-        <div className="flex items-end justify-between gap-4 flex-wrap">
-          <h1 className="font-display font-medium text-[40px] md:text-[56px] leading-[1.1] text-[var(--tn-fg-1)]">
-            {categoryTitle}
-          </h1>
-          <p className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--tn-fg-3)] pb-2 md:pb-3">
-            {String(categoryCount).padStart(2, '0')} thiết kế
-          </p>
+      {/* ── Category hero: the cover hangs from a rail in front of the studio wall ── */}
+      <div className="cat-hero">
+        <StudioBackdrop preload />
+        <div className="cat-hero-rail max-md:hidden" aria-hidden />
+        <div className="relative max-w-[1400px] mx-auto px-5 md:px-10 flex items-end justify-between gap-10 pt-10 pb-8 md:pt-(--hang-top) md:pb-12 md:min-h-[372px]">
+          <div className="tn-fade-in min-w-0 md:pb-2">
+            <p className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-[var(--tn-fg-3)] mb-3">
+              {String(categoryCount).padStart(2, '0')} thiết kế
+            </p>
+            <h1 className="font-display font-medium text-[40px] md:text-[64px] leading-[1.06] text-[var(--tn-fg-1)] pb-1">
+              {categoryTitle}
+            </h1>
+            {category?.description && (
+              <p className="text-[15px] text-[var(--tn-fg-2)] mt-3 max-w-xl leading-relaxed">
+                {category.description}
+              </p>
+            )}
+          </div>
+          {coverUrl ? (
+            <div className="hang-piece max-md:hidden" data-swing="true" aria-hidden>
+              <Hanger />
+              <div className="rail-photo">
+                <FadeImage
+                  src={coverUrl}
+                  alt=""
+                  fill
+                  preload
+                  sizes="196px"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
-        {category?.description && (
-          <p className="text-[15px] text-[var(--tn-fg-2)] mt-3 max-w-xl leading-relaxed">
-            {category.description}
-          </p>
-        )}
       </div>
 
       <div className="max-w-[1400px] mx-auto px-5 md:px-10 py-8">
@@ -475,8 +501,10 @@ export default function CategoryPageClient({
               </div>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 gap-x-5 gap-y-10">
-                {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                {products.map((product, i) => (
+                  <Reveal key={product.id} delay={(i % 3) * 70}>
+                    <ProductCard product={product} />
+                  </Reveal>
                 ))}
               </div>
             )}
