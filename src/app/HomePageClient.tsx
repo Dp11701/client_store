@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Gift, RotateCcw, Scissors, Truck } from 'lucide-react';
@@ -8,6 +9,8 @@ import { buttonVariants } from '@/components/ui/Button';
 import ProductCard from '@/components/common/ProductCard';
 import CategoryCard from '@/components/common/CategoryCard';
 import RailStage from '@/components/home/RailStage';
+import Reveal from '@/components/common/Reveal';
+import lookbook from '@/assets/home/lookbook.jpg';
 import { Countdown } from '@/components/ui/Countdown';
 import type { Category, FlashSaleMeta, Product } from '@/types';
 import { cn } from '@/lib/utils';
@@ -15,15 +18,11 @@ import { cn } from '@/lib/utils';
 /** How many pieces hang on the home rail. */
 const RAIL_SIZE = 8;
 
-const NEW_IN_TABS = ['Tất cả', 'Áo', 'Đầm', 'Vest', 'Phụ kiện'] as const;
-type NewInTab = (typeof NEW_IN_TABS)[number];
+/** Cards per product row on the home page. */
+const ROW_SIZE = 4;
 
-const TAB_CATEGORY_SLUG: Record<Exclude<NewInTab, 'Tất cả'>, string> = {
-  'Áo': 'ao-cong-so',
-  'Đầm': 'dam-cong-so',
-  Vest: 'vest',
-  'Phụ kiện': 'phu-kien',
-};
+/** Tab id for "every category"; real tabs use the category slug. */
+const ALL_TAB = '';
 
 const SEARCH_HREF = {
   new: '/tim-kiem?tag=Mới+về',
@@ -37,21 +36,31 @@ const TRUST = [
   { icon: Gift, title: 'Gói quà sang trọng', desc: 'Hộp cứng, giấy lụa và thiệp tay' },
 ] as const;
 
-function newInViewAllHref(tab: NewInTab): string {
-  if (tab === 'Tất cả') return SEARCH_HREF.new;
-  return `/danh-muc/${TAB_CATEGORY_SLUG[tab]}?new=1`;
+function newInViewAllHref(tab: string): string {
+  return tab === ALL_TAB ? SEARCH_HREF.new : `/danh-muc/${tab}?new=1`;
 }
 
-function filterNewByTab(products: Product[], tab: NewInTab) {
-  if (tab === 'Tất cả') return products;
-  const kw: Record<string, string> = {
-    'Áo': 'Áo',
-    'Đầm': 'Đầm',
-    Vest: 'Vest',
-    'Phụ kiện': 'Phụ',
-  };
-  const keyword = kw[tab] ?? '';
-  return products.filter((p) => p.title.includes(keyword) || p.collection.includes(keyword));
+function filterNewByTab(products: Product[], tab: string) {
+  return tab === ALL_TAB ? products : products.filter((p) => p.categorySlug === tab);
+}
+
+/**
+ * Fills a row with pieces the page has not shown yet, so the same four
+ * products do not repeat section after section. Falls back to repeats only
+ * when the catalogue is too small to avoid them.
+ */
+function pickFresh(pool: Product[], shown: ReadonlySet<string>, size = ROW_SIZE) {
+  const fresh = pool.filter((p) => !shown.has(p.id));
+  const repeats = pool.filter((p) => shown.has(p.id));
+  return [...fresh, ...repeats].slice(0, size);
+}
+
+/** Column spans for the category row: three covers step down in size, more than that sit on an even grid. */
+function categorySpan(index: number, total: number) {
+  if (total === 3) return ['col-span-2 md:col-span-5', 'md:col-span-4', 'md:col-span-3'][index];
+  if (total === 2) return 'md:col-span-6';
+  if (total === 1) return 'col-span-2 md:col-span-6';
+  return 'md:col-span-3';
 }
 
 function maxSaleDiscount(products: Product[]) {
@@ -89,7 +98,7 @@ export default function HomePageClient({
 }: Readonly<HomePageClientProps>) {
   const router = useRouter();
   const [saleExpired, setSaleExpired] = useState(false);
-  const [activeTab, setActiveTab] = useState<NewInTab>('Tất cả');
+  const [activeTab, setActiveTab] = useState<string>(ALL_TAB);
 
   const flashEndsAt = flashSale.endsAt ? new Date(flashSale.endsAt) : null;
   const showFlashCountdown =
@@ -102,23 +111,56 @@ export default function HomePageClient({
 
   const railProducts = useMemo(() => pickRail(allProducts), [allProducts]);
 
+  const flashSalePreview = useMemo(() => saleProducts.slice(0, ROW_SIZE), [saleProducts]);
+
+  // "Tất cả" avoids what the sale row already shows; a category tab shows that category as is.
+  const newInAll = useMemo(
+    () => pickFresh(newProducts, new Set(flashSalePreview.map((p) => p.id))),
+    [newProducts, flashSalePreview]
+  );
   const newInProducts = useMemo(
-    () => filterNewByTab(newProducts, activeTab).slice(0, 4),
-    [newProducts, activeTab]
+    () =>
+      activeTab === ALL_TAB
+        ? newInAll
+        : filterNewByTab(newProducts, activeTab).slice(0, ROW_SIZE),
+    [newProducts, newInAll, activeTab]
   );
 
-  const bestsellers = useMemo(
-    () => [...allProducts].sort((a, b) => b.sold - a.sold).slice(0, 4),
-    [allProducts]
+  const bestsellers = useMemo(() => {
+    const shown = new Set([...flashSalePreview, ...newInAll].map((p) => p.id));
+    return pickFresh([...allProducts].sort((a, b) => b.sold - a.sold), shown);
+  }, [allProducts, flashSalePreview, newInAll]);
+  const hasSales = bestsellers.some((p) => p.sold > 0);
+
+  // Only categories that actually have new pieces get a tab.
+  const newInTabs = useMemo(
+    () => [
+      { id: ALL_TAB, label: 'Tất cả' },
+      ...categories
+        .filter((c) => newProducts.some((p) => p.categorySlug === c.slug))
+        .map((c) => ({ id: c.slug, label: c.name })),
+    ],
+    [categories, newProducts]
   );
 
-  const flashSalePreview = useMemo(() => saleProducts.slice(0, 4), [saleProducts]);
+  // Per category: how many pieces it holds, and a product photo to stand in for a missing cover.
+  const categoryMeta = useMemo(() => {
+    const meta = new Map<string, { count: number; cover?: string }>();
+    for (const p of allProducts) {
+      if (!p.categorySlug) continue;
+      const entry = meta.get(p.categorySlug) ?? { count: 0 };
+      entry.count += 1;
+      entry.cover ??= p.image || undefined;
+      meta.set(p.categorySlug, entry);
+    }
+    return meta;
+  }, [allProducts]);
   const saleDiscountPct = maxSaleDiscount(saleProducts);
   const newInViewAllLink = newInViewAllHref(activeTab);
   const catalogEmpty = categories.length === 0 && allProducts.length === 0;
 
   return (
-    <div className="bg-(--tn-bg-page) max-w-full">
+    <div className="max-w-full">
       {!apiReachable || catalogEmpty ? (
         <div className="mx-5 md:mx-10 mt-4 px-4 py-3 text-sm border border-(--tn-border-strong) bg-(--tn-bg-surface) text-(--tn-fg-1) rounded-button">
           {!apiReachable
@@ -133,9 +175,9 @@ export default function HomePageClient({
 
       {/* 2. Flash sale */}
       {saleProducts.length > 0 ? (
-        <section className="border-t border-(--tn-border) px-5 md:px-10 py-14 md:py-20">
+        <section className="tn-paper border-t border-(--tn-border) bg-(--tn-bg-surface) px-5 md:px-10 py-14 md:py-20">
           <div className="max-w-[1400px] mx-auto">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
               <div>
                 <p className="text-eyebrow text-(--tn-fg-3) mb-3">Flash sale hôm nay</p>
                 <h2 className="font-display font-medium text-[34px] md:text-[44px] leading-[1.12] text-(--tn-fg-1)">
@@ -154,10 +196,12 @@ export default function HomePageClient({
                   Mua sale
                 </Link>
               </div>
-            </div>
+            </Reveal>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
-              {flashSalePreview.map((p) => (
-                <ProductCard key={p.id} product={p} sharedTransition={false} />
+              {flashSalePreview.map((p, i) => (
+                <Reveal key={p.id} delay={i * 70}>
+                  <ProductCard product={p} sharedTransition={false} />
+                </Reveal>
               ))}
             </div>
           </div>
@@ -167,15 +211,35 @@ export default function HomePageClient({
       {/* 3. Categories */}
       <section className="border-t border-(--tn-border) px-5 md:px-10 py-14 md:py-20">
         <div className="max-w-[1400px] mx-auto">
-          <h2 className="font-display font-medium text-[34px] md:text-[44px] leading-[1.12] text-(--tn-fg-1) mb-10">
-            Theo <em className="text-(--tn-fg-2)">danh mục</em>
-          </h2>
+          <Reveal className="flex items-end justify-between gap-6 mb-10">
+            <h2 className="font-display font-medium text-[34px] md:text-[44px] leading-[1.12] text-(--tn-fg-1)">
+              Theo <em className="text-(--tn-fg-2)">danh mục</em>
+            </h2>
+            <Link
+              href="/danh-muc"
+              className="shrink-0 text-[13px] text-(--tn-fg-1) border-b border-(--tn-fg-1) pb-0.5 mb-2 transition-colors duration-fast hover:text-(--tn-fg-2) hover:border-(--tn-fg-2)"
+            >
+              Xem tất cả
+            </Link>
+          </Reveal>
           {categories.length === 0 ? (
-            <p className="text-(--tn-fg-3) py-8">Chưa có danh mục từ API.</p>
+            <p className="text-(--tn-fg-3) py-8">Chưa có danh mục.</p>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-8 md:gap-x-6">
+            <div className="grid grid-cols-2 md:grid-cols-12 md:items-end gap-x-4 gap-y-8 md:gap-x-6">
               {categories.map((cat, i) => (
-                <CategoryCard key={cat.id} category={cat} priority={i < 2} />
+                <Reveal
+                  key={cat.id}
+                  kind="wipe"
+                  delay={i * 110}
+                  className={categorySpan(i, categories.length)}
+                >
+                  <CategoryCard
+                    category={cat}
+                    size={i === 0 && categories.length <= 3 ? 'featured' : 'default'}
+                    count={categoryMeta.get(cat.slug)?.count}
+                    fallbackImage={categoryMeta.get(cat.slug)?.cover}
+                  />
+                </Reveal>
               ))}
             </div>
           )}
@@ -185,34 +249,42 @@ export default function HomePageClient({
       {/* 4. New in */}
       <section className="border-t border-(--tn-border) px-5 md:px-10 py-14 md:py-20">
         <div className="max-w-[1400px] mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <Reveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <h2 className="font-display font-medium text-[34px] md:text-[44px] leading-[1.12] text-(--tn-fg-1)">
               Hàng <em className="text-(--tn-fg-2)">mới về</em>
             </h2>
-            <div className="flex gap-2 flex-wrap" role="tablist" aria-label="Lọc hàng mới">
-              {NEW_IN_TABS.map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={cn(
-                    'px-4 py-2 text-[12.5px] border rounded-pill transition-colors duration-fast',
-                    activeTab === tab
-                      ? 'bg-(--tn-fg-1) text-(--tn-bg-surface) border-(--tn-fg-1)'
-                      : 'border-(--tn-border-strong) text-(--tn-fg-2) hover:border-(--tn-fg-1) hover:text-(--tn-fg-1)'
-                  )}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-          </div>
+            {newInTabs.length > 2 ? (
+              <div className="flex gap-2 flex-wrap" role="tablist" aria-label="Lọc hàng mới">
+                {newInTabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={cn(
+                      'px-4 py-2 text-[12.5px] border rounded-pill transition-colors duration-fast active:scale-[0.97]',
+                      activeTab === tab.id
+                        ? 'bg-(--tn-fg-1) text-(--tn-bg-surface) border-(--tn-fg-1)'
+                        : 'border-(--tn-border-strong) text-(--tn-fg-2) hover:border-(--tn-fg-1) hover:text-(--tn-fg-1)'
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </Reveal>
           {newInProducts.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
-              {newInProducts.map((p) => (
-                <ProductCard key={p.id} product={p} sharedTransition={false} />
+            // Keyed by tab so a new filter fades its row in instead of swapping cards in place.
+            <div
+              key={activeTab}
+              className="tn-fade-in grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6"
+            >
+              {newInProducts.map((p, i) => (
+                <Reveal key={p.id} delay={i * 70}>
+                  <ProductCard product={p} sharedTransition={false} />
+                </Reveal>
               ))}
             </div>
           ) : (
@@ -229,15 +301,27 @@ export default function HomePageClient({
       </section>
 
       {/* 5. Bestsellers */}
-      <section className="border-t border-(--tn-border) px-5 md:px-10 py-14 md:py-20">
+      <section className="tn-paper border-t border-(--tn-border) bg-(--tn-bg-surface) px-5 md:px-10 py-14 md:py-20">
         <div className="max-w-[1400px] mx-auto">
-          <h2 className="font-display font-medium text-[34px] md:text-[44px] leading-[1.12] text-(--tn-fg-1) mb-10">
-            Được <em className="text-(--tn-fg-2)">yêu thích nhất</em>
-          </h2>
+          <Reveal>
+            <h2 className="font-display font-medium text-[34px] md:text-[44px] leading-[1.12] text-(--tn-fg-1) mb-10">
+              {hasSales ? (
+                <>
+                  Được <em className="text-(--tn-fg-2)">yêu thích nhất</em>
+                </>
+              ) : (
+                <>
+                  Gợi ý <em className="text-(--tn-fg-2)">cho bạn</em>
+                </>
+              )}
+            </h2>
+          </Reveal>
           {bestsellers.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6">
-              {bestsellers.map((p) => (
-                <ProductCard key={p.id} product={p} sharedTransition={false} />
+              {bestsellers.map((p, i) => (
+                <Reveal key={p.id} delay={i * 70}>
+                  <ProductCard product={p} sharedTransition={false} />
+                </Reveal>
               ))}
             </div>
           ) : (
@@ -246,26 +330,48 @@ export default function HomePageClient({
         </div>
       </section>
 
-      {/* 6. Press */}
-      <section className="border-t border-(--tn-border) px-5 md:px-10 py-20 md:py-28">
-        <figure className="max-w-[1400px] mx-auto md:pl-[16%]">
-          <blockquote className="font-display font-medium text-[28px] md:text-[42px] text-(--tn-fg-1) leading-[1.2] max-w-[24ch] md:max-w-[26ch]">
-            “Thiên Nga đã định nghĩa lại trang phục công sở cho phụ nữ Việt Nam,{' '}
-            <em className="text-(--tn-fg-2)">tinh tế như những buổi chiều thu Hà Nội.</em>”
-          </blockquote>
-          <figcaption className="text-eyebrow text-(--tn-fg-3) mt-8">ELLE Việt Nam</figcaption>
-        </figure>
+      {/* 6. Lookbook */}
+      <section className="border-t border-(--tn-border) px-5 md:px-10 py-16 md:py-24">
+        <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-12 gap-y-10 md:gap-x-6 md:items-center">
+          <Reveal kind="wipe" className="md:col-span-5 md:col-start-2">
+            <div className="relative aspect-[4/5] overflow-hidden bg-(--tn-accent-soft)">
+              <Image
+                src={lookbook}
+                alt="Người mẫu mặc set áo khoác lửng và chân váy xếp ly màu kem"
+                fill
+                placeholder="blur"
+                sizes="(max-width: 768px) 100vw, 40vw"
+                className="tn-img object-cover object-[50%_35%]"
+                data-loaded="true"
+              />
+            </div>
+          </Reveal>
+          <Reveal delay={140} className="md:col-span-4 md:col-start-8">
+            <h2 className="font-display font-medium text-[32px] md:text-[44px] leading-[1.14] text-(--tn-fg-1) pb-1">
+              Mặc đẹp mỗi ngày, <em className="text-(--tn-fg-2)">không cần cầu kỳ.</em>
+            </h2>
+            <p className="mt-5 text-[15px] leading-[1.7] text-(--tn-fg-2) max-w-[42ch]">
+              Những bộ đồ dễ phối, dễ mặc, lên dáng gọn gàng cho ngày đi làm lẫn cuối tuần.
+            </p>
+            <Link
+              href="/tim-kiem"
+              className={cn(buttonVariants({ variant: 'outline', size: 'md' }), 'mt-8')}
+            >
+              Xem tất cả sản phẩm
+            </Link>
+          </Reveal>
+        </div>
       </section>
 
       {/* 7. Trust */}
-      <section className="border-t border-(--tn-border) px-5 md:px-10 py-14 md:py-16">
+      <section className="tn-paper border-t border-(--tn-border) bg-(--tn-bg-surface) px-5 md:px-10 py-14 md:py-16">
         <div className="max-w-[1400px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
-          {TRUST.map(({ icon: Icon, title, desc }) => (
-            <div key={title}>
+          {TRUST.map(({ icon: Icon, title, desc }, i) => (
+            <Reveal key={title} delay={i * 70}>
               <Icon className="w-5 h-5 text-(--tn-fg-1) mb-4" strokeWidth={1.25} aria-hidden />
               <h3 className="text-[14px] font-medium text-(--tn-fg-1) mb-1.5">{title}</h3>
               <p className="text-[13px] text-(--tn-fg-3) leading-relaxed max-w-[26ch]">{desc}</p>
-            </div>
+            </Reveal>
           ))}
         </div>
       </section>

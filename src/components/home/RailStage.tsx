@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import type { Product } from '@/types';
 import { formatVND } from '@/lib/utils';
 import { resolveProductImageUrl } from '@/lib/product';
+import studioWall from '@/assets/home/studio-wall.jpg';
 
 /**
  * The home stage: every product hangs from one rail. Page scroll walks the
@@ -177,6 +178,20 @@ export default function RailStage({ products }: Readonly<RailStageProps>) {
         onPointerCancel={() => (drag.current = null)}
         onClickCapture={onClickCapture}
       >
+        {/* The room the rail hangs in. It drifts a little as the rail is walked. */}
+        <div className="rail-backdrop" aria-hidden>
+          <Image
+            src={studioWall}
+            alt=""
+            fill
+            preload
+            placeholder="blur"
+            sizes="100vw"
+            draggable={false}
+            className="object-cover select-none"
+          />
+        </div>
+
         <div className="rail-scene">
           <div className="rail-world">
             <div className="rail-bar" aria-hidden />
@@ -204,23 +219,26 @@ export default function RailStage({ products }: Readonly<RailStageProps>) {
                     goTo(i);
                   }}
                 >
-                  <Hanger cutout={cutout} />
-                  <div
-                    className="rail-photo"
-                    style={front ? { viewTransitionName: `product-img-${p.id}` } : undefined}
-                  >
-                    {src ? (
-                      <Image
-                        src={src}
-                        alt=""
-                        fill
-                        draggable={false}
-                        priority={i < 2}
-                        sizes="(max-width: 767px) 60vw, 30vw"
-                        className={cutout ? 'object-contain select-none' : 'object-cover select-none'}
-                      />
-                    ) : null}
-                    <div className="rail-fog" />
+                  {/* Swings once on its hook when the piece reaches the front. */}
+                  <div className="rail-swing">
+                    <Hanger cutout={cutout} />
+                    <div
+                      className="rail-photo"
+                      style={front ? { viewTransitionName: `product-img-${p.id}` } : undefined}
+                    >
+                      {src ? (
+                        <Image
+                          src={src}
+                          alt=""
+                          fill
+                          draggable={false}
+                          loading={i < 2 ? 'eager' : 'lazy'}
+                          sizes="(max-width: 767px) 60vw, 30vw"
+                          className={cutout ? 'object-contain select-none' : 'object-cover select-none'}
+                        />
+                      ) : null}
+                      <div className="rail-fog" />
+                    </div>
                   </div>
                 </Link>
               );

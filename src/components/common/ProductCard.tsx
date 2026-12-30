@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import FadeImage from '@/components/common/FadeImage';
 import { Product } from '@/types';
 import Badge from '@/components/ui/Badge';
 import { StarRating } from '@/components/ui/Badge';
@@ -102,6 +103,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
     : 0;
 
+  const hoverImage = product.images?.find((src) => src && src !== product.image);
+
   // ── Add to cart ──
   function handleAddToCart(e: React.MouseEvent) {
     e.preventDefault();
@@ -153,14 +156,24 @@ const ProductCard: React.FC<ProductCardProps> = ({
         style={sharedTransition ? { viewTransitionName: `product-img-${product.id}` } : undefined}
       >
         <Link href={`/san-pham/${product.slug}`} className="block absolute inset-0">
-          <Image
+          <FadeImage
             src={product.image}
             alt={product.title}
             fill
             sizes="(max-width: 768px) 50vw, 25vw"
-            className="object-cover transition-transform duration-slow
-                       group-hover:scale-[1.02]"
+            className="object-cover group-hover:scale-[1.035]"
           />
+          {/* Second shot crossfades in under the pointer. Never rendered on touch layouts, so it is never fetched there. */}
+          {hoverImage ? (
+            <Image
+              src={hoverImage}
+              alt=""
+              fill
+              sizes="25vw"
+              className="hidden md:block object-cover opacity-0 transition-opacity duration-slow ease-smooth
+                         group-hover:opacity-100"
+            />
+          ) : null}
         </Link>
 
         {/* Badges */}
