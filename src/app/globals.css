@@ -362,13 +362,21 @@ body,
  * Everything is sized from --pw (the front piece width) so the composition
  * holds at any viewport. --d on a piece is its distance from the front
  * (0 = front, 1.. = further back, negative = already passed).
+ *
+ * Two heights on purpose. --stage-h follows the visible window (dvh), so the
+ * stage always fills the screen. --stage-geo is the window at its smallest
+ * (svh) and never changes while scrolling: every size in the scene comes from
+ * it. On a phone the browser's toolbar slides away during the first swipe; if
+ * the scene were sized from dvh, every piece would be re-laid out and its
+ * transition restarted on each frame of that swipe.
  */
 .rail-scroll {
   --rail-step: 46vh;
   --stage-h: calc(100dvh - var(--tn-header-h) - var(--tn-bottom-nav-h));
-  --pw: min(30vw, calc(var(--stage-h) * 0.5 - 30px));
+  --stage-geo: calc(100svh - var(--tn-header-h) - var(--tn-bottom-nav-h));
+  --pw: min(30vw, calc(var(--stage-geo) * 0.5 - 30px));
   --rail-x: 30%;
-  --rail-y: calc(var(--stage-h) * 0.13);
+  --rail-y: calc(var(--stage-geo) * 0.13);
   --rail-cos: 0.0872; /* rail heads 85deg away from the viewer */
   --rail-sin: 0.9962;
   --g0: calc(var(--pw) * 2.4); /* gap between the front piece and the stack */
@@ -401,16 +409,24 @@ body,
   overflow: hidden;
   touch-action: pan-y;
   background-color: var(--tn-bg-page);
+  /* Nothing inside reaches out and nothing outside reaches in: a step on the
+   * rail is laid out and painted without touching the rest of the page. */
+  contain: layout paint;
 }
 
 /* Studio wall behind the rail. The photo is already greyed and multiplied
  * onto the page colour (studio-wall-baked.webp), so the browser only draws an
  * image: no blend mode, filter or mask. It is wider than the stage so it can
- * drift, and ::after lays the paper grain back over it and fades its foot
- * into the page. */
+ * drift. Its height is the window at its tallest (lvh), not the stage's, so
+ * the photo is not re-cropped while a phone's toolbar slides in and out; the
+ * stage clips what does not fit. ::after lays the paper grain back over it and
+ * lifts the wall behind the rail, so the bar and the hangers read as clean
+ * dark lines instead of sinking into the wall's shadows. The fade into the
+ * page at the foot is .rail-floor, which stays on the stage's bottom edge. */
 .rail-backdrop {
   position: absolute;
-  inset: 0 -3%;
+  inset: 0 -3% auto;
+  height: calc(100lvh - var(--tn-header-h) - var(--tn-bottom-nav-h));
   pointer-events: none;
   transform: translate3d(calc(var(--rail-index) * -0.3%), 0, 0);
   transition: transform 1400ms var(--ease-rail);
@@ -435,6 +451,23 @@ body,
   .tn-backdrop::after {
     background-image: url('../assets/texture/grain-2x.png'), var(--fade);
   }
+}
+
+.rail-backdrop::after {
+  --fade: linear-gradient(to bottom, rgb(244 243 240 / 0.78) 0, rgb(244 243 240 / 0.5) 16%, rgb(244 243 240 / 0) 46%);
+}
+.rail-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30%;
+  pointer-events: none;
+  background-image: linear-gradient(to bottom, rgb(236 235 232 / 0), var(--tn-bg-page));
+}
+/* The hangers are the motif of this stage: a firmer line than elsewhere. */
+.rail-piece .rail-hanger path {
+  stroke-width: 1.9px;
 }
 
 /* The same wall behind other stages (StudioBackdrop). */
@@ -559,6 +592,8 @@ body,
 }
 
 .rail-piece {
+  /* --i is the piece's place on the rail, --rail-index the one at the front. */
+  --d: calc(var(--i) - var(--rail-index));
   --dist: calc(
     clamp(-1, var(--d), 0) * var(--g0) + clamp(0, var(--d), 1) * var(--g0) + max(var(--d) - 1, 0) *
       var(--g)
@@ -577,11 +612,19 @@ body,
   opacity: calc(clamp(0, 1 + var(--d), 1) * clamp(0, (9 - var(--d)) / 2, 1));
   transition:
     transform 1000ms var(--ease-rail),
-    opacity 520ms ease-out;
+    opacity 520ms ease-out,
+    visibility 0s;
   outline-offset: 6px;
 }
+/* A piece that has gone past fades out, then stops being drawn at all, so the
+ * phone no longer carries its photo through every later step. */
 .rail-piece[data-passed='true'] {
   pointer-events: none;
+  visibility: hidden;
+  transition:
+    transform 1000ms var(--ease-rail),
+    opacity 520ms ease-out,
+    visibility 0s linear 520ms;
 }
 
 .rail-hanger {
@@ -683,9 +726,15 @@ body,
 @media (max-width: 767px) {
   .rail-scroll {
     --rail-step: 42vh;
-    --pw: min(64vw, calc((var(--stage-h) - 250px) * 0.64));
+    --pw: min(64vw, calc((var(--stage-geo) - 250px) * 0.64));
     --rail-x: 40%;
     --rail-y: 40px;
+  }
+  /* The drift is about a pixel per step on a phone: not worth moving a
+   * screen-sized layer for. */
+  .rail-backdrop {
+    transform: none;
+    transition: none;
   }
   .rail-info {
     left: 20px;

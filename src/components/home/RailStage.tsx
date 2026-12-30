@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
@@ -47,6 +47,76 @@ export function Hanger({ cutout = false }: Readonly<{ cutout?: boolean }>) {
     </svg>
   );
 }
+
+/**
+ * One piece on the rail. Where it hangs is worked out in CSS from `--i` and the
+ * stage's `--rail-index`, so a step re-renders only the pieces whose role
+ * changes (the one leaving the front, the one arriving), not all of them.
+ */
+const RailPiece = memo(function RailPiece({
+  product: p,
+  i,
+  front,
+  near,
+  passed,
+  sharp,
+  onBringForward,
+}: Readonly<{
+  product: Product;
+  i: number;
+  front: boolean;
+  near: boolean;
+  passed: boolean;
+  /** Load the full-size photo (the piece is at, or about to reach, the front). */
+  sharp: boolean;
+  onBringForward: (i: number) => void;
+}>) {
+  const cutout = Boolean(p.tryOnImage);
+  const src = resolveProductImageUrl(p.tryOnImage || p.image);
+  return (
+    <Link
+      href={`/san-pham/${p.slug}`}
+      className="rail-piece"
+      style={{ '--i': i } as CSSProperties}
+      data-front={front}
+      data-near={near}
+      data-passed={passed}
+      data-cutout={cutout}
+      draggable={false}
+      tabIndex={passed ? -1 : 0}
+      aria-label={front ? `Xem ${p.title}` : `Đưa ${p.title} ra trước`}
+      aria-current={front ? 'true' : undefined}
+      onClick={(e) => {
+        if (front) return;
+        e.preventDefault();
+        onBringForward(i);
+      }}
+    >
+      {/* Swings once on its hook when the piece reaches the front. */}
+      <div className="rail-swing">
+        <Hanger cutout={cutout} />
+        <div
+          className="rail-photo"
+          style={front ? { viewTransitionName: `product-img-${p.id}` } : undefined}
+        >
+          {src ? (
+            <Image
+              src={src}
+              alt=""
+              fill
+              draggable={false}
+              loading={i < 2 ? 'eager' : 'lazy'}
+              fetchPriority={i === 0 ? 'high' : undefined}
+              sizes={sharp ? SIZES_NEAR : SIZES_FAR}
+              className={cutout ? 'object-contain select-none' : 'object-cover select-none'}
+            />
+          ) : null}
+          <div className="rail-fog" />
+        </div>
+      </div>
+    </Link>
+  );
+});
 
 export interface RailStageProps {
   products: Product[];
@@ -204,58 +274,24 @@ export default function RailStage({ products }: Readonly<RailStageProps>) {
             className="object-cover select-none"
           />
         </div>
+        <div className="rail-floor" aria-hidden />
 
         <div className="rail-scene">
           <div className="rail-world">
             <div className="rail-bar" aria-hidden />
             {products.map((p, i) => {
               const d = i - index;
-              const cutout = Boolean(p.tryOnImage);
-              const src = resolveProductImageUrl(p.tryOnImage || p.image);
-              const front = d === 0;
               return (
-                <Link
+                <RailPiece
                   key={p.id}
-                  href={`/san-pham/${p.slug}`}
-                  className="rail-piece"
-                  style={{ '--d': d } as CSSProperties}
-                  data-front={front}
-                  data-near={d >= 0 && d <= 2}
-                  data-passed={d < 0}
-                  data-cutout={cutout}
-                  draggable={false}
-                  tabIndex={d < 0 ? -1 : 0}
-                  aria-label={front ? `Xem ${p.title}` : `Đưa ${p.title} ra trước`}
-                  aria-current={front ? 'true' : undefined}
-                  onClick={(e) => {
-                    if (front) return;
-                    e.preventDefault();
-                    goTo(i);
-                  }}
-                >
-                  {/* Swings once on its hook when the piece reaches the front. */}
-                  <div className="rail-swing">
-                    <Hanger cutout={cutout} />
-                    <div
-                      className="rail-photo"
-                      style={front ? { viewTransitionName: `product-img-${p.id}` } : undefined}
-                    >
-                      {src ? (
-                        <Image
-                          src={src}
-                          alt=""
-                          fill
-                          draggable={false}
-                          loading={i < 2 ? 'eager' : 'lazy'}
-                          fetchPriority={i === 0 ? 'high' : undefined}
-                          sizes={i <= reached + 2 ? SIZES_NEAR : SIZES_FAR}
-                          className={cutout ? 'object-contain select-none' : 'object-cover select-none'}
-                        />
-                      ) : null}
-                      <div className="rail-fog" />
-                    </div>
-                  </div>
-                </Link>
+                  product={p}
+                  i={i}
+                  front={d === 0}
+                  near={d >= 0 && d <= 2}
+                  passed={d < 0}
+                  sharp={i <= reached + 2}
+                  onBringForward={goTo}
+                />
               );
             })}
           </div>
