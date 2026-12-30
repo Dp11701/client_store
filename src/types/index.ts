@@ -26,6 +26,8 @@ export interface Product {
   saleStartsAt?: string;
   saleEndsAt?: string;
   isNew: boolean;
+  /** Pinned to the front of the home rail and the default order. */
+  pinned?: boolean;
   sizeChartId?: string;
   /** Ảnh flat/ghost — virtual try-on (phase 3) */
   tryOnImage?: string;

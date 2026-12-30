@@ -71,11 +71,16 @@ function maxSaleDiscount(products: Product[]) {
   }, 0);
 }
 
-/** New arrivals lead the rail, the rest follow by how well they sell. */
+/** Pinned pieces lead the rail, then new arrivals, the rest follow by how well they sell. */
 function pickRail(products: Product[]) {
   return [...products]
     .filter((p) => p.image || p.tryOnImage)
-    .sort((a, b) => Number(b.isNew) - Number(a.isNew) || b.sold - a.sold)
+    .sort(
+      (a, b) =>
+        Number(b.pinned ?? false) - Number(a.pinned ?? false) ||
+        Number(b.isNew) - Number(a.isNew) ||
+        b.sold - a.sold
+    )
     .slice(0, RAIL_SIZE);
 }
 
