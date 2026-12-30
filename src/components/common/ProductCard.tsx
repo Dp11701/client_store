@@ -88,9 +88,13 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const [selectedColor, setSelectedColor] = useState(product.colors?.[0]?.name ?? '');
   const [selectedSize, setSelectedSize] = useState(() => getDefaultSize(product));
 
-  const wishlist = useWishlistStore();
-  const cart = useCartStore();
-  const isWishlisted = wishlist.hasItem(product.id);
+  // Subscribe to just what this card shows. Reading the whole store would
+  // re-render every card on the page whenever the cart, a toast or any other
+  // card's heart changes.
+  const isWishlisted = useWishlistStore((s) => s.items.some((item) => item.product.id === product.id));
+  const addToWishlist = useWishlistStore((s) => s.addItem);
+  const removeFromWishlist = useWishlistStore((s) => s.removeItem);
+  const addToCart = useCartStore((s) => s.addItem);
 
   useEffect(() => {
     setSelectedColor(product.colors?.[0]?.name ?? '');
@@ -121,7 +125,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
     setSelectedColor(prepared.color);
     setSelectedSize(prepared.size);
 
-    const result = cart.addItem(
+    const result = addToCart(
       product,
       prepared.color,
       prepared.size,
@@ -142,8 +146,8 @@ const ProductCard: React.FC<ProductCardProps> = ({
   function handleWishlist(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (isWishlisted) wishlist.removeItem(product.id);
-    else wishlist.addItem(product);
+    if (isWishlisted) removeFromWishlist(product.id);
+    else addToWishlist(product);
   }
 
   if (variant === 'list') return <ProductCardList product={product} />;

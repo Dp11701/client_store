@@ -82,7 +82,7 @@ const Header: React.FC<HeaderProps> = ({ categories }) => {
   }, [menuOpen]);
 
   const closeMenu = () => setMenuOpen(false);
-  const accountHref = user ? '/tai-khoan' : '/dang-nhap';
+  const accountHref = '/tai-khoan';
 
   return (
     <>
@@ -94,7 +94,7 @@ const Header: React.FC<HeaderProps> = ({ categories }) => {
       ) : null}
 
       <header
-        className="sticky top-0 z-40 bg-(--tn-bg-page)/90 backdrop-blur-md"
+        className="sticky top-0 z-40 bg-(--tn-bg-page) md:bg-(--tn-bg-page)/90 md:backdrop-blur-md"
         style={{ viewTransitionName: 'site-header' }}
       >
         {/* Desktop */}

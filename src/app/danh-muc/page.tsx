@@ -3,8 +3,10 @@ import CategoryCard from '@/components/common/CategoryCard';
 import { fetchCategories } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
+export const revalidate = 60;
+
 export default async function CategoriesHubPage() {
-  const categories = await fetchCategories();
+  const categories = await fetchCategories({ lenientAtBuild: true });
 
   return (
     <div className="bg-[var(--tn-bg-page)] min-h-[100dvh] pb-20 md:pb-0">

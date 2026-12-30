@@ -31,9 +31,13 @@ ARG NEXT_PUBLIC_BANK_ACCOUNT_NAME
 ARG API_PROXY_TARGET=http://api:8888
 
 ENV NEXT_TELEMETRY_DISABLED=1
-# Lúc build không có API: các lời gọi tới host `api` lỗi ngay, trang tĩnh được sinh với
-# menu danh mục rỗng và tự làm mới khi chạy thật (revalidate 5 phút).
-ENV API_INTERNAL_URL=http://api:8888/api
+# Trang chủ, danh mục và sản phẩm được dựng sẵn lúc build, nên build cần đọc được danh mục
+# thật: truyền BUILD_API_URL (vd. https://www.ten-mien.vn/api, chỉ đọc). Giá trị này chỉ
+# sống trong tầng build; image chạy thật vẫn gọi http://api:8888/api (xem tầng runner).
+# Không truyền, hoặc API không với tới: các trang danh sách được dựng rỗng và deploy.sh
+# làm mới chúng ngay sau khi container chạy.
+ARG BUILD_API_URL=http://api:8888/api
+ENV API_INTERNAL_URL=$BUILD_API_URL
 RUN pnpm build
 
 # ── Image chạy thật: chỉ có server.js + file đã trace, không có node_modules đầy đủ ──
@@ -51,6 +55,13 @@ ENV API_INTERNAL_URL=http://api:8888/api
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
+# Chạy sau mỗi lần deploy để tạo sẵn ảnh đã thu nhỏ (deploy.sh gọi).
+COPY --from=builder --chown=node:node /app/scripts/warm-cache.mjs ./scripts/warm-cache.mjs
+
+# Ảnh đã thu nhỏ được giữ trong một volume gắn vào .next/cache/images. Thư mục phải có
+# sẵn và thuộc về `node` TRƯỚC khi volume được tạo lần đầu: Docker chép quyền sở hữu từ
+# image sang volume mới, thiếu bước này volume thuộc root và mọi lần ghi đều hỏng âm thầm.
+RUN mkdir -p .next/cache/images && chown -R node:node .next/cache
 
 USER node
 EXPOSE 3000

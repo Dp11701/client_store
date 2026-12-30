@@ -11,6 +11,15 @@ import {
 import { FALLBACK_SIZE_CHART } from '@/lib/stylist/size-chart';
 import { normalizeProduct } from '@/lib/product';
 
+export const revalidate = 60;
+
+// Nothing is built ahead: each product page is built on its first visit and then
+// served from cache. (The empty list is what turns that on.) After a deploy,
+// scripts/warm-cache.mjs makes that first visit so a customer does not have to.
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -34,6 +43,12 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  // These two do not depend on the product: start them alongside it.
+  const categoriesPromise = fetchCategories();
+  const vouchersPromise = fetchVouchers();
+  // If the product lookup fails, these must not be left as unhandled rejections.
+  categoriesPromise.catch(() => {});
+  vouchersPromise.catch(() => {});
   const raw = await fetchProductBySlug(slug);
 
   if (!raw) {
@@ -43,13 +58,13 @@ export default async function ProductDetailPage({
   const product = normalizeProduct(raw);
 
   const [categories, relatedProducts, vouchers, sizeChartRaw] = await Promise.all([
-    fetchCategories(),
+    categoriesPromise,
     product.categorySlug
       ? fetchProducts({ category: product.categorySlug }).then((list) =>
           list.map(normalizeProduct).filter((p) => p.id !== product.id).slice(0, 4)
         )
       : Promise.resolve([]),
-    fetchVouchers(),
+    vouchersPromise,
     fetchSizeChartForProduct(product),
   ]);
 

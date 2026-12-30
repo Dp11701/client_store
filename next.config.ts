@@ -37,6 +37,15 @@ const nextConfig: NextConfig = {
   images: {
     // Chỉ khi kho ảnh là máy dev: Next 16 mặc định chặn tối ưu ảnh từ IP nội bộ.
     dangerouslyAllowLocalIP: mediaIsLocal,
+    // Seven widths instead of the default fifteen: every width is one more resize job
+    // for a one-core server and one more file per photo. Phones land on 384/640/828.
+    // Changing this list changes every image URL, so warm the cache after a deploy
+    // (scripts/warm-cache.mjs).
+    deviceSizes: [640, 828, 1200, 1920],
+    imageSizes: [96, 256, 384],
+    // The resized copies live in a Docker volume that survives deploys
+    // (docker-compose.yml: web_image_cache). Cap it, oldest files go first.
+    maximumDiskCacheSize: 400_000_000,
     remotePatterns: [
       {
         protocol: 'https',

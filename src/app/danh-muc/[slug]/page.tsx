@@ -1,19 +1,29 @@
 import { notFound } from 'next/navigation';
 import CategoryPageClient from './CategoryPageClient';
-import { fetchCategoryBySlug, fetchCategoryFacets, fetchProducts } from '@/lib/api';
+import {
+  fetchCategoryBySlug,
+  fetchCategoryFacets,
+  fetchProducts,
+} from '@/lib/api';
 import { normalizeProduct } from '@/lib/product';
 
+export const revalidate = 60;
+
+// Nothing is built ahead: each category page is built on its first visit and then
+// served from cache. (The empty list is what turns that on.) After a deploy,
+// scripts/warm-cache.mjs makes that first visit so a customer does not have to.
+export async function generateStaticParams() {
+  return [];
+}
+
+// The ?sale=1 / ?new=1 shortcuts are read in the browser (CategoryPageClient):
+// reading searchParams here would make the page render on every request.
 export default async function CategoryPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug } = await params;
-  const sp = await searchParams;
-  const initialFilterSale = sp.sale === '1';
-  const initialFilterNew = sp.new === '1';
 
   const [category, facets, productsRaw] = await Promise.all([
     fetchCategoryBySlug(slug),
@@ -34,8 +44,6 @@ export default async function CategoryPage({
       slug={slug}
       category={category}
       products={products}
-      initialFilterSale={initialFilterSale}
-      initialFilterNew={initialFilterNew}
       facets={
         facets ?? {
           category: slug,

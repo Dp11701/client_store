@@ -8,6 +8,9 @@ import { Hanger } from '@/components/home/RailStage';
 import StudioBackdrop from '@/components/common/StudioBackdrop';
 import { cn } from '@/lib/utils';
 
+/** Shared with the detail tab so the same photo is one download, not two. */
+export const GALLERY_SIZES = '(max-width: 1023px) min(70vw, 400px), 40vw';
+
 function pad(n: number) {
   return String(n).padStart(2, '0');
 }
@@ -15,6 +18,10 @@ function pad(n: number) {
 /**
  * The piece taken off the home rail and seen head-on: one hanger, one rail,
  * and the product's photos as the faces you can turn it to.
+ *
+ * Only the photo on show is fetched with the page. The next one is fetched
+ * quietly once that has arrived, and the rest when the visitor turns to them,
+ * so a phone does not download the whole set to show a single picture.
  */
 export function ProductGallery({
   productId,
@@ -25,16 +32,41 @@ export function ProductGallery({
   title: string;
   images: string[];
 }>) {
-  const [mainIdx, setMainIdx] = useState(0);
-  const pieceRef = useRef<HTMLDivElement>(null);
   const count = images.length;
+  /** The photo the controls point at. */
+  const [mainIdx, setMainIdx] = useState(0);
+  /** The photo on show. It follows `mainIdx` as soon as that photo has loaded. */
+  const [shownIdx, setShownIdx] = useState(0);
+  /** Photos that are in the page (being fetched or already there). */
+  const [mounted, setMounted] = useState<readonly number[]>([0]);
+  const loaded = useRef(new Set<number>());
+  const wanted = useRef(0);
+  const pieceRef = useRef<HTMLDivElement>(null);
+  const photoRef = useRef<HTMLDivElement>(null);
+
   const safeIdx = count > 0 ? Math.min(mainIdx, count - 1) : 0;
+  const safeShown = count > 0 ? Math.min(shownIdx, count - 1) : 0;
+
+  const mount = useCallback(
+    (...wantedIdx: number[]) => {
+      if (count === 0) return;
+      setMounted((prev) => {
+        const next = wantedIdx.map((i) => ((i % count) + count) % count).filter((i) => !prev.includes(i));
+        return next.length > 0 ? [...prev, ...new Set(next)] : prev;
+      });
+    },
+    [count]
+  );
 
   const show = useCallback(
     (next: number) => {
       if (count <= 1) return;
-      const idx = (next + count) % count;
+      const idx = ((next % count) + count) % count;
+      wanted.current = idx;
       setMainIdx(idx);
+      // The one asked for, and its neighbour on the far side for the next turn.
+      mount(idx, idx + 1);
+      if (loaded.current.has(idx)) setShownIdx(idx);
       // The hanger settles after the piece is turned.
       const el = pieceRef.current;
       if (el && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -43,8 +75,32 @@ export function ProductGallery({
         el.dataset.swing = 'true';
       }
     },
-    [count]
+    [count, mount]
   );
+
+  const onPhotoLoad = useCallback(
+    (i: number) => {
+      loaded.current.add(i);
+      if (wanted.current === i) setShownIdx(i);
+      // With the first photo in, fetch the second so the first turn is instant.
+      if (i === 0) mount(1);
+    },
+    [mount]
+  );
+
+  // A photo that fails must not hold the gallery on the previous one. Listened for
+  // on the frame (error events do not bubble, hence capture) rather than through
+  // next/image's onError prop, which makes it assign every src again on mount.
+  useEffect(() => {
+    const frame = photoRef.current;
+    if (!frame) return;
+    const onError = (e: Event) => {
+      const idx = Number((e.target as HTMLElement | null)?.dataset?.photoIndex);
+      if (Number.isInteger(idx)) onPhotoLoad(idx);
+    };
+    frame.addEventListener('error', onError, true);
+    return () => frame.removeEventListener('error', onError, true);
+  }, [onPhotoLoad]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -74,6 +130,7 @@ export function ProductGallery({
       <div ref={pieceRef} className="hang-piece" data-swing="true">
         <Hanger />
         <div
+          ref={photoRef}
           className="rail-photo"
           style={{ viewTransitionName: `product-img-${productId}` }}
         >
@@ -82,21 +139,27 @@ export function ProductGallery({
               Chưa có ảnh sản phẩm
             </div>
           ) : (
-            images.map((img, i) => (
-              <Image
-                key={`${productId}-${img}-${i}`}
-                src={img}
-                alt={i === safeIdx ? title : ''}
-                fill
-                priority={i === 0}
-                sizes="(max-width: 1023px) 80vw, 45vw"
-                className={cn(
-                  'object-cover transition-opacity duration-500 ease-out',
-                  safeIdx === i ? 'opacity-100 z-[1]' : 'opacity-0 z-0'
-                )}
-                aria-hidden={i !== safeIdx}
-              />
-            ))
+            images.map((img, i) =>
+              mounted.includes(i) ? (
+                <Image
+                  key={`${productId}-${img}-${i}`}
+                  src={img}
+                  alt={i === safeShown ? title : ''}
+                  fill
+                  preload={i === 0}
+                  fetchPriority={i === 0 ? 'high' : undefined}
+                  loading={i === 0 ? undefined : 'eager'}
+                  sizes={GALLERY_SIZES}
+                  data-photo-index={i}
+                  onLoad={() => onPhotoLoad(i)}
+                  className={cn(
+                    'object-cover transition-opacity duration-500 ease-out',
+                    safeShown === i ? 'opacity-100 z-[1]' : 'opacity-0 z-0'
+                  )}
+                  aria-hidden={i !== safeShown}
+                />
+              ) : null
+            )
           )}
         </div>
       </div>

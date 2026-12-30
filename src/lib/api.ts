@@ -24,7 +24,39 @@ function serverApiBase(): string {
     : PUBLIC_API_BASE;
 }
 
-const API_BASE = typeof window === 'undefined' ? serverApiBase() : PUBLIC_API_BASE;
+const IS_SERVER = typeof window === 'undefined';
+const API_BASE = IS_SERVER ? serverApiBase() : PUBLIC_API_BASE;
+
+/** How long a catalog page may be served from cache before it is rebuilt in the background. */
+export const CATALOG_REVALIDATE_SECONDS = 60;
+
+// `next build` inside Docker may not reach the API. The list pages are allowed to be
+// built empty then (deploy.sh refreshes them right after start) instead of failing
+// the build. Single-item lookups stay strict: a real product must never be baked as 404.
+const IS_BUILD = process.env.NEXT_PHASE === 'phase-production-build';
+
+/**
+ * Public catalog read (products, categories, vouchers, size charts).
+ *
+ * On the server the answer is cached for a minute, which lets the catalog pages be
+ * served as static HTML. Only a 404 means "not there": a network error or a 5xx
+ * throws, so a failed rebuild keeps the last good page instead of caching an empty
+ * one. In the browser it behaves like every other call: fresh, and null on failure.
+ */
+async function catalogFetch<T>(path: string, lenientAtBuild = false): Promise<T | null> {
+  if (!IS_SERVER) return apiFetch<T>(path);
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      next: { revalidate: CATALOG_REVALIDATE_SECONDS },
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`API ${res.status} for ${path}`);
+    return (await res.json()) as T;
+  } catch (err) {
+    if (IS_BUILD && lenientAtBuild) return null;
+    throw err;
+  }
+}
 
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T | null> {
   try {
@@ -40,41 +72,44 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T | null> 
   }
 }
 
-export async function fetchProducts(query?: ProductListQuery): Promise<Product[]> {
+export async function fetchProducts(
+  query?: ProductListQuery,
+  opts?: { lenientAtBuild?: boolean }
+): Promise<Product[]> {
   const params = query ? buildProductListSearchParams(query) : new URLSearchParams();
   const qs = params.toString();
-  const data = await apiFetch<Product[]>(`/products${qs ? `?${qs}` : ''}`);
+  const data = await catalogFetch<Product[]>(
+    `/products${qs ? `?${qs}` : ''}`,
+    opts?.lenientAtBuild
+  );
   return data ?? [];
 }
 
 export async function fetchCategoryFacets(categorySlug: string): Promise<CategoryFacets | null> {
-  const data = await apiFetch<CategoryFacets>(
+  const data = await catalogFetch<CategoryFacets>(
     `/products/facets?category=${encodeURIComponent(categorySlug)}`
   );
   return data ?? null;
 }
 
 export async function fetchProductBySlug(slug: string): Promise<Product | null> {
-  return apiFetch<Product>(`/products/slug/${encodeURIComponent(slug)}`);
+  return catalogFetch<Product>(`/products/slug/${encodeURIComponent(slug)}`);
 }
 
 export async function fetchFlashSaleMeta(): Promise<FlashSaleMeta> {
-  const data = await apiFetch<FlashSaleMeta>('/products/flash-sale');
+  const data = await catalogFetch<FlashSaleMeta>('/products/flash-sale');
   return data ?? { active: false, endsAt: null, productCount: 0 };
 }
 
-export async function fetchCategories(): Promise<Category[]> {
-  const data = await apiFetch<Category[]>('/categories');
+export async function fetchCategories(opts?: { lenientAtBuild?: boolean }): Promise<Category[]> {
+  const data = await catalogFetch<Category[]>('/categories', opts?.lenientAtBuild);
   return data ?? [];
 }
 
+/** Header menu. Shares the cached `/categories` answer with the pages; never fails the layout. */
 export async function fetchCategoriesForNav(): Promise<Category[]> {
   try {
-    const res = await fetch(`${API_BASE}/categories`, {
-      next: { revalidate: 300 },
-    });
-    if (!res.ok) return [];
-    return (await res.json()) as Category[];
+    return (await catalogFetch<Category[]>('/categories', true)) ?? [];
   } catch {
     return [];
   }
@@ -86,12 +121,12 @@ export async function fetchCategoryBySlug(slug: string): Promise<Category | null
 }
 
 export async function fetchVouchers(): Promise<Voucher[]> {
-  const data = await apiFetch<Voucher[]>('/vouchers');
+  const data = await catalogFetch<Voucher[]>('/vouchers');
   return data ?? [];
 }
 
 export async function fetchSizeCharts(): Promise<SizeChart[]> {
-  const data = await apiFetch<SizeChart[]>('/size-charts');
+  const data = await catalogFetch<SizeChart[]>('/size-charts');
   return data ?? [];
 }
 
@@ -100,7 +135,7 @@ export async function fetchSizeChartForProduct(product: Pick<Product, 'sizeChart
   if (product.sizeChartId) params.set('sizeChartId', product.sizeChartId);
   if (product.categorySlug) params.set('categorySlug', product.categorySlug);
   const qs = params.toString();
-  return apiFetch<SizeChart>(`/size-charts/resolve${qs ? `?${qs}` : ''}`);
+  return catalogFetch<SizeChart>(`/size-charts/resolve${qs ? `?${qs}` : ''}`);
 }
 
 export async function fetchVoucherByCode(code: string): Promise<Voucher | null> {

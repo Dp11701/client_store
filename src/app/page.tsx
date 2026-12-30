@@ -1,34 +1,16 @@
 import HomePageClient from './HomePageClient';
-import { fetchCategories, fetchFlashSaleMeta, fetchProducts, getApiBaseUrl } from '@/lib/api';
+import { fetchCategories, fetchProducts } from '@/lib/api';
 
-async function checkApiHealth(): Promise<boolean> {
-  try {
-    const res = await fetch(`${getApiBaseUrl()}/health`, { cache: 'no-store' });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
+// Served from cache and rebuilt in the background at most once a minute; the API
+// also asks for a rebuild whenever the catalog changes (see /internal/revalidate).
+export const revalidate = 60;
 
 export default async function HomePage() {
-  const [apiReachable, categories, newProducts, saleProducts, allProducts, flashSale] =
-    await Promise.all([
-      checkApiHealth(),
-      fetchCategories(),
-      fetchProducts({ isNew: true }),
-      fetchProducts({ isSale: true }),
-      fetchProducts(),
-      fetchFlashSaleMeta(),
-    ]);
+  // One catalog read: the sale and new rows are picked from it in the client component.
+  const [categories, products] = await Promise.all([
+    fetchCategories({ lenientAtBuild: true }),
+    fetchProducts(undefined, { lenientAtBuild: true }),
+  ]);
 
-  return (
-    <HomePageClient
-      categories={categories}
-      newProducts={newProducts}
-      saleProducts={saleProducts}
-      allProducts={allProducts}
-      flashSale={flashSale}
-      apiReachable={apiReachable}
-    />
-  );
+  return <HomePageClient categories={categories} products={products} />;
 }

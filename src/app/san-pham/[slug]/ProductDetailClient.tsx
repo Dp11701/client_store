@@ -15,7 +15,7 @@ import { sizeChartTableHeaders, sizeChartToTableRows } from '@/lib/stylist/size-
 import { SizeAdvisorPanel, type StylistIntent } from '@/components/stylist/SizeAdvisorPanel';
 import { StylistFab } from '@/components/stylist/StylistFab';
 import { StylistPromoCard } from '@/components/stylist/StylistPromoCard';
-import { ProductGallery } from './ProductGallery';
+import { GALLERY_SIZES, ProductGallery } from './ProductGallery';
 import { formatVND } from '@/lib/utils';
 import { useCartStore } from '@/store/cart';
 import { useWishlistStore } from '@/store/wishlist';
@@ -91,8 +91,14 @@ export default function ProductDetailClient({
 }: Readonly<ProductDetailClientProps>) {
   const router = useRouter();
 
-  const cart = useCartStore();
-  const wishlist = useWishlistStore();
+  // Only what this page shows: reading the whole store would re-render the
+  // page on every toast and every unrelated cart change.
+  const addToCart = useCartStore((s) => s.addItem);
+  const isWishlisted = useWishlistStore((s) =>
+    s.items.some((item) => item.product.id === activeProduct.id)
+  );
+  const addToWishlist = useWishlistStore((s) => s.addItem);
+  const removeFromWishlist = useWishlistStore((s) => s.removeItem);
 
   const [selectedColor, setSelectedColor] = useState(
     () => activeProduct.colors[0]?.name ?? ''
@@ -113,24 +119,23 @@ export default function ProductDetailClient({
 
   const sizeTableRows = useMemo(() => sizeChartToTableRows(sizeChart), [sizeChart]);
 
+  // The page is served from cache and prices come from the server only (never from
+  // the visitor's clock). When the countdown ends, the countdown goes away and, a
+  // moment later, the page is fetched again: by then the API has told the storefront
+  // to rebuild with list prices.
   const handleSaleExpire = useCallback(() => {
     setSaleExpired(true);
-    router.refresh();
+    window.setTimeout(() => router.refresh(), 2500);
   }, [router]);
 
   const saleEndDate = activeProduct.saleEndsAt ? new Date(activeProduct.saleEndsAt) : null;
-  const showSaleCountdown =
-    !saleExpired &&
-    activeProduct.isSale &&
-    saleEndDate &&
-    saleEndDate.getTime() > new Date().getTime();
+  const showSaleCountdown = !saleExpired && activeProduct.isSale && saleEndDate;
 
   const category = activeProduct.categorySlug
     ? categories.find((c) => c.slug === activeProduct.categorySlug)
     : undefined;
   const avgRating = activeProduct.rating;
   const reviewCount = activeProduct.reviews;
-  const isWishlisted = wishlist.hasItem(activeProduct.id);
   const inStock = isProductInStock(activeProduct);
   const canAdd =
     inStock && prepareAddToCart(activeProduct, selectedColor, selectedSize).ok;
@@ -161,7 +166,7 @@ export default function ProductDetailClient({
     setSelectedColor(prepared.color);
     setSelectedSize(prepared.size);
 
-    const result = cart.addItem(
+    const result = addToCart(
       activeProduct,
       prepared.color,
       prepared.size,
@@ -183,7 +188,7 @@ export default function ProductDetailClient({
     setSelectedColor(prepared.color);
     setSelectedSize(prepared.size);
 
-    const result = cart.addItem(
+    const result = addToCart(
       activeProduct,
       prepared.color,
       prepared.size,
@@ -194,8 +199,8 @@ export default function ProductDetailClient({
   }
 
   function handleWishlist() {
-    if (isWishlisted) wishlist.removeItem(activeProduct.id);
-    else wishlist.addItem(activeProduct);
+    if (isWishlisted) removeFromWishlist(activeProduct.id);
+    else addToWishlist(activeProduct);
   }
 
   const attrs = [
@@ -622,7 +627,7 @@ export default function ProductDetailClient({
                   src={allImages[1] ?? allImages[0]}
                   alt={`${activeProduct.title}, chi tiết`}
                   fill
-                  sizes="(max-width: 768px) 100vw, 40vw"
+                  sizes={GALLERY_SIZES}
                   className="object-cover"
                 />
               </div>

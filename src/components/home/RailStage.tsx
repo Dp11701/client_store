@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import type { Product } from '@/types';
 import { formatVND } from '@/lib/utils';
 import { resolveProductImageUrl } from '@/lib/product';
-import studioWall from '@/assets/home/studio-wall.jpg';
+import studioWall from '@/assets/home/studio-wall-baked.webp';
 
 /**
  * The home stage: every product hangs from one rail. Page scroll walks the
@@ -17,6 +17,15 @@ import studioWall from '@/assets/home/studio-wall.jpg';
  */
 
 const DRAG_THRESHOLD = 48;
+
+/**
+ * Photo widths for the browser to pick from. The front piece and the next one
+ * are drawn at the full piece width (--pw in globals.css); the rest hang
+ * further back at well under two thirds of it, behind a wash of fog, so they
+ * load a much smaller file until they come forward.
+ */
+const SIZES_NEAR = '(max-width: 767px) 64vw, 27vw';
+const SIZES_FAR = '(max-width: 767px) 30vw, 14vw';
 
 function pad(n: number) {
   return String(n).padStart(2, '0');
@@ -46,6 +55,8 @@ export interface RailStageProps {
 export default function RailStage({ products }: Readonly<RailStageProps>) {
   const sectionRef = useRef<HTMLElement>(null);
   const [index, setIndex] = useState(0);
+  // Furthest piece reached so far: a photo that has been loaded sharp stays sharp.
+  const [reached, setReached] = useState(0);
   const indexRef = useRef(0);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const count = products.length;
@@ -63,7 +74,9 @@ export default function RailStage({ products }: Readonly<RailStageProps>) {
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setIndex(Number((entry.target as HTMLElement).dataset.railSentinel));
+            const next = Number((entry.target as HTMLElement).dataset.railSentinel);
+            setIndex(next);
+            setReached((prev) => Math.max(prev, next));
           }
         }
       },
@@ -184,9 +197,9 @@ export default function RailStage({ products }: Readonly<RailStageProps>) {
             src={studioWall}
             alt=""
             fill
+            unoptimized
             preload
-            placeholder="blur"
-            sizes="100vw"
+            fetchPriority="high"
             draggable={false}
             className="object-cover select-none"
           />
@@ -207,6 +220,7 @@ export default function RailStage({ products }: Readonly<RailStageProps>) {
                   className="rail-piece"
                   style={{ '--d': d } as CSSProperties}
                   data-front={front}
+                  data-near={d >= 0 && d <= 2}
                   data-passed={d < 0}
                   data-cutout={cutout}
                   draggable={false}
@@ -233,7 +247,8 @@ export default function RailStage({ products }: Readonly<RailStageProps>) {
                           fill
                           draggable={false}
                           loading={i < 2 ? 'eager' : 'lazy'}
-                          sizes="(max-width: 767px) 60vw, 30vw"
+                          fetchPriority={i === 0 ? 'high' : undefined}
+                          sizes={i <= reached + 2 ? SIZES_NEAR : SIZES_FAR}
                           className={cutout ? 'object-contain select-none' : 'object-cover select-none'}
                         />
                       ) : null}

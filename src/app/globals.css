@@ -73,9 +73,6 @@
     --tn-density-gap: 20px;
     --tn-density-card-pad: 16px;
 
-    /* === Paper grain: one small tile of noise, laid under flat colour === */
-    --tn-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.11'/%3E%3C/svg%3E");
-
     /* === Layout === */
     --tn-header-h: 64px;
     --tn-bottom-nav-h: 0px;
@@ -111,8 +108,6 @@
     overscroll-behavior-x: none;
     overscroll-behavior-y: contain;
     background-color: var(--tn-bg-page);
-    background-image: var(--tn-grain);
-    background-size: 220px 220px;
     color: var(--tn-fg-1);
     font-family: var(--tn-font-body);
   }
@@ -186,52 +181,65 @@
   }
 
   .tn-fade-in {
-    animation: tn-fade-in 0.28s ease-out both;
+    animation: tn-fade-in 0.28s ease-out backwards;
   }
 
-  /* Same grain as the page, for bands that paint their own colour. */
-  .tn-paper {
-    background-image: var(--tn-grain);
-    background-size: 220px 220px;
-  }
-
-  /* Photos fade in once decoded (FadeImage sets data-loaded) and ease on hover.
-   * Tailwind v4 scales with the `scale` property, so that is what transitions. */
+  /* Photos that are still loading when the page comes alive fade in once
+   * decoded (FadeImage sets data-pending); everything else is simply there,
+   * so nothing waits for scripts to become visible. Tailwind v4 scales with
+   * the `scale` property, so that is what the hover zoom transitions. */
   .tn-img {
     transition:
       opacity 700ms ease-out,
       scale 1100ms var(--ease-rail);
   }
-  @media (scripting: enabled) {
-    .tn-img:not([data-loaded='true']) {
-      opacity: 0;
-    }
+  .tn-img[data-pending='true'] {
+    opacity: 0;
+    transition: none;
   }
 
-  /* Scroll reveal (Reveal.tsx flips data-reveal from "out" to "in").
-   * Hidden only when scripts can run and motion is welcome; otherwise the
-   * content is simply there. */
-  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-    [data-reveal] {
-      transition:
-        opacity 800ms var(--ease-rail) var(--reveal-delay, 0ms),
-        transform 1000ms var(--ease-rail) var(--reveal-delay, 0ms),
-        clip-path 1150ms var(--ease-rail) var(--reveal-delay, 0ms);
-    }
+  /* Scroll reveal. Reveal.tsx arms a block (data-reveal="out") only while it
+   * is still below the fold, flips it to "in" as it scrolls into view and
+   * drops the attribute when the motion is over. Content that is on screen at
+   * load is never hidden. Arming is instant (no transition on "out"), and only
+   * transform and opacity move on the way in, so the compositor can run it
+   * without repainting. */
+  @media (prefers-reduced-motion: no-preference) {
     [data-reveal='out'] {
       opacity: 0;
-      transform: translate3d(0, 22px, 0);
+      transform: translateY(22px);
     }
+    [data-reveal='in'] {
+      transition:
+        opacity 800ms var(--ease-rail) var(--reveal-delay, 0ms),
+        transform 1000ms var(--ease-rail) var(--reveal-delay, 0ms);
+    }
+
+    /* Wipe: the block is uncovered from its bottom edge. Reveal wraps the
+     * content in a frame and an inner box: the frame slides up while the
+     * inner box slides down inside it by the same amount, so the content stays
+     * put and only the visible window grows. The block itself does not move,
+     * which keeps the observer measuring its real position. */
     [data-reveal='out'][data-reveal-kind='wipe'] {
       opacity: 1;
       transform: none;
-      clip-path: inset(100% 0 0 0);
     }
-    [data-reveal='in'][data-reveal-kind='wipe'] {
-      clip-path: inset(0 0 0 0);
+    [data-reveal][data-reveal-kind='wipe'] > .tn-wipe-frame {
+      overflow: hidden;
+    }
+    [data-reveal='out'][data-reveal-kind='wipe'] > .tn-wipe-frame {
+      transform: translateY(100%);
+    }
+    [data-reveal='out'][data-reveal-kind='wipe'] > .tn-wipe-frame > .tn-wipe {
+      transform: translateY(-100%);
+    }
+    [data-reveal='in'][data-reveal-kind='wipe'] > .tn-wipe-frame,
+    [data-reveal='in'][data-reveal-kind='wipe'] > .tn-wipe-frame > .tn-wipe {
+      transition: transform 1150ms var(--ease-rail) var(--reveal-delay, 0ms);
     }
     [data-reveal='out'][data-reveal-kind='wipe'] .tn-img {
       scale: 1.12;
+      transition: none;
     }
   }
 
@@ -297,26 +305,56 @@
   }
 }
 
-@keyframes tnFabPulse {
-  0% {
-    box-shadow:
-      0 8px 24px rgba(0, 0, 0, 0.22),
-      0 0 0 0 rgba(19, 19, 19, 0.28);
-  }
-  70% {
-    box-shadow:
-      0 8px 24px rgba(0, 0, 0, 0.22),
-      0 0 0 14px rgba(19, 19, 19, 0);
-  }
-  100% {
-    box-shadow:
-      0 8px 24px rgba(0, 0, 0, 0.22),
-      0 0 0 0 rgba(19, 19, 19, 0);
+/* ── Paper grain ──────────────────────────────────────────────────────────────
+ * One small pre-rendered tile of noise over flat colour (see
+ * scripts/bake-textures.mjs). It used to be an inline SVG turbulence filter,
+ * which the browser ran again for every tile of the page it rasterised. */
+body,
+.tn-paper,
+.rail-stage {
+  background-image: url('../assets/texture/grain.png');
+  background-size: 128px 128px;
+}
+/* Sharper tile for phones and other dense screens. */
+@media (-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 1.5dppx) {
+  body,
+  .tn-paper,
+  .rail-stage {
+    background-image: url('../assets/texture/grain-2x.png');
   }
 }
 
-.tn-fab-pulse {
-  animation: tnFabPulse 2.6s ease-out infinite;
+/* Stylist button: a ring spreads from it a few times after it appears, then
+ * it rests. The ring is its own layer and only scales and fades, so it costs
+ * no repaint, and a page left open is not animating forever. */
+@keyframes tn-fab-ring {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.16, 1.44);
+  }
+}
+
+.tn-fab-pulse::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgb(19 19 19 / 0.28);
+  opacity: 0;
+  pointer-events: none;
+  animation: tn-fab-ring 2.6s ease-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-fab-pulse::before {
+    animation: none;
+  }
 }
 
 /* ── The rail ─────────────────────────────────────────────────────────────────
@@ -362,44 +400,49 @@
   height: var(--stage-h);
   overflow: hidden;
   touch-action: pan-y;
-  /* Own paper underneath, so the backdrop can multiply onto it. */
   background-color: var(--tn-bg-page);
-  background-image: var(--tn-grain);
-  background-size: 220px 220px;
-  isolation: isolate;
 }
 
-/* Studio wall behind the rail. Multiplied onto the paper so it keeps the
- * page's grey, wider than the stage so it can drift, faded out at the foot. */
+/* Studio wall behind the rail. The photo is already greyed and multiplied
+ * onto the page colour (studio-wall-baked.webp), so the browser only draws an
+ * image: no blend mode, filter or mask. It is wider than the stage so it can
+ * drift, and ::after lays the paper grain back over it and fades its foot
+ * into the page. */
 .rail-backdrop {
   position: absolute;
   inset: 0 -3%;
   pointer-events: none;
-  mix-blend-mode: multiply;
-  opacity: 0.92;
   transform: translate3d(calc(var(--rail-index) * -0.3%), 0, 0);
   transition: transform 1400ms var(--ease-rail);
-  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
 }
 .rail-backdrop img {
-  filter: grayscale(1) contrast(1.1);
   object-position: 28% 50%;
 }
+.rail-backdrop::after,
+.tn-backdrop::after {
+  --fade: linear-gradient(to bottom, rgb(236 235 232 / 0) 72%, var(--tn-bg-page) 100%);
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url('../assets/texture/grain.png'), var(--fade);
+  background-size:
+    128px 128px,
+    auto;
+}
+@media (-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 1.5dppx) {
+  .rail-backdrop::after,
+  .tn-backdrop::after {
+    background-image: url('../assets/texture/grain-2x.png'), var(--fade);
+  }
+}
 
-/* The same wall behind other stages (StudioBackdrop). It carries its own
- * paper so the photo can multiply onto it wherever it is placed. */
+/* The same wall behind other stages (StudioBackdrop). */
 .tn-backdrop {
   position: absolute;
   pointer-events: none;
   overflow: hidden;
-  isolation: isolate;
   background-color: var(--tn-bg-page);
-}
-.tn-backdrop img {
-  mix-blend-mode: multiply;
-  filter: grayscale(1) contrast(1.1);
-  opacity: 0.92;
 }
 
 /* Category page head: the cover hangs from a rail in front of the wall. */
@@ -412,8 +455,9 @@
 }
 .cat-hero .tn-backdrop {
   inset: 0;
-  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+.cat-hero .tn-backdrop::after {
+  --fade: linear-gradient(to bottom, rgb(236 235 232 / 0) 55%, var(--tn-bg-page) 100%);
 }
 .cat-hero .tn-backdrop img {
   object-position: 20% 40%;
@@ -434,20 +478,28 @@
 }
 
 /* PDP: the wall runs from the left edge of the window to just past the
- * gallery, then fades into the page so the buying column stays on plain paper. */
+ * gallery, then fades into the page on the right, at the head and at the foot,
+ * so the buying column stays on plain paper. */
 .hang-stage .tn-backdrop {
   top: 0;
   bottom: 0;
   left: calc(min(0px, (1400px - 100vw) / 2) - 40px);
   right: -28px;
-  -webkit-mask-image:
-    linear-gradient(to right, #000 68%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 14%, #000 62%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, #000 68%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 14%, #000 62%, transparent 100%);
-  mask-composite: intersect;
+}
+.hang-stage .tn-backdrop::after {
+  --fade:
+    linear-gradient(to right, rgb(236 235 232 / 0) 68%, var(--tn-bg-page) 100%),
+    linear-gradient(
+      to bottom,
+      var(--tn-bg-page) 0,
+      rgb(236 235 232 / 0) 14%,
+      rgb(236 235 232 / 0) 62%,
+      var(--tn-bg-page) 100%
+    );
+  background-size:
+    128px 128px,
+    auto,
+    auto;
 }
 .hang-stage .tn-backdrop img {
   object-position: 15% 50%;
@@ -471,7 +523,7 @@
   transform-origin: 50% 0;
 }
 .rail-piece[data-front='true'] .rail-swing {
-  animation: rail-arrive 1300ms ease-in-out 420ms both;
+  animation: rail-arrive 1300ms ease-in-out 420ms;
 }
 
 .rail-scene {
@@ -563,8 +615,12 @@
   inset: 0;
   background: var(--tn-bg-page);
   opacity: calc(clamp(0, var(--d), 1) * 0.2 + max(var(--d) - 1, 0) * 0.07);
-  transition: opacity 700ms ease-out;
   pointer-events: none;
+}
+/* Only the pieces at the front change their fog enough to need easing; the
+ * rest step by a few percent while they move, which is not worth a layer each. */
+.rail-piece[data-near='true'] .rail-fog {
+  transition: opacity 700ms ease-out;
 }
 .rail-piece[data-cutout='true'] .rail-fog {
   display: none;
@@ -685,7 +741,7 @@
   }
 }
 .hang-piece[data-swing='true'] {
-  animation: hang-settle 900ms var(--ease-rail) both;
+  animation: hang-settle 900ms var(--ease-rail) backwards;
 }
 
 @media (max-width: 1023px) {
@@ -696,7 +752,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rail-piece,
-  .rail-fog,
+  .rail-piece[data-near='true'] .rail-fog,
   .rail-backdrop,
   .rail-progress-thumb,
   .rail-piece .rail-photo img {

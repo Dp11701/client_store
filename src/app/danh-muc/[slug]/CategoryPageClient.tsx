@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useSyncExternalStore } from 'react';
 import Button from '@/components/ui/Button';
 import ProductCard from '@/components/common/ProductCard';
 import FadeImage from '@/components/common/FadeImage';
@@ -23,8 +23,6 @@ export interface CategoryPageClientProps {
   category: Category | null;
   products: Product[];
   facets: CategoryFacets;
-  initialFilterSale?: boolean;
-  initialFilterNew?: boolean;
 }
 
 type ViewMode = 'grid' | 'list';
@@ -204,13 +202,14 @@ function FilterPanel({
   );
 }
 
+const subscribeToNothing = () => () => {};
+const readLocationSearch = () => window.location.search;
+
 export default function CategoryPageClient({
   slug,
   category,
   products: catalog,
   facets,
-  initialFilterSale = false,
-  initialFilterNew = false,
 }: Readonly<CategoryPageClientProps>) {
   const categoryTitle = category?.name ?? slug.replace(/-/g, ' ');
   const categoryCount = facets.total;
@@ -221,8 +220,18 @@ export default function CategoryPageClient({
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [priceRangeIdx, setPriceRangeIdx] = useState(0);
-  const [filterSale, setFilterSale] = useState(initialFilterSale);
-  const [filterNew, setFilterNew] = useState(initialFilterNew);
+  // The home page links here with ?new=1 (and ?sale=1 is accepted too). The page
+  // itself is static, so the shortcut is read from the address bar in the browser.
+  // It is the starting value only: once the visitor touches a filter, their choice wins.
+  const urlQuery = useSyncExternalStore(subscribeToNothing, readLocationSearch, () => '');
+  const urlFlags = useMemo(() => {
+    const params = new URLSearchParams(urlQuery);
+    return { sale: params.get('sale') === '1', isNew: params.get('new') === '1' };
+  }, [urlQuery]);
+  const [saleChoice, setFilterSale] = useState<boolean | null>(null);
+  const [newChoice, setFilterNew] = useState<boolean | null>(null);
+  const filterSale = saleChoice ?? urlFlags.sale;
+  const filterNew = newChoice ?? urlFlags.isNew;
   const [filterInStock, setFilterInStock] = useState(false);
 
   // UI state
@@ -293,8 +302,8 @@ export default function CategoryPageClient({
     onToggleColor: (n) => setSelectedColors((p) => toggleArr(p, n)),
     onToggleSize: (s) => setSelectedSizes((p) => toggleArr(p, s)),
     onPriceRange: setPriceRangeIdx,
-    onToggleSale: () => setFilterSale((v) => !v),
-    onToggleNew: () => setFilterNew((v) => !v),
+    onToggleSale: () => setFilterSale(!filterSale),
+    onToggleNew: () => setFilterNew(!filterNew),
     onToggleInStock: () => setFilterInStock((v) => !v),
     onClear: clearFilters,
     hasFilters,
@@ -325,11 +334,11 @@ export default function CategoryPageClient({
             <div className="hang-piece max-md:hidden" data-swing="true" aria-hidden>
               <Hanger />
               <div className="rail-photo">
+                {/* Lazy on purpose: the piece is hidden on phones, and a hidden lazy image is never fetched. */}
                 <FadeImage
                   src={coverUrl}
                   alt=""
                   fill
-                  preload
                   sizes="196px"
                   className="object-cover"
                 />

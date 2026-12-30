@@ -12,7 +12,7 @@ import RailStage from '@/components/home/RailStage';
 import Reveal from '@/components/common/Reveal';
 import lookbook from '@/assets/home/lookbook.jpg';
 import { Countdown } from '@/components/ui/Countdown';
-import type { Category, FlashSaleMeta, Product } from '@/types';
+import type { Category, Product } from '@/types';
 import { cn } from '@/lib/utils';
 
 /** How many pieces hang on the home rail. */
@@ -81,32 +81,38 @@ function pickRail(products: Product[]) {
 
 export interface HomePageClientProps {
   categories: Category[];
-  newProducts: Product[];
-  saleProducts: Product[];
-  allProducts: Product[];
-  flashSale: FlashSaleMeta;
-  apiReachable: boolean;
+  /** The whole catalog, in the API's default order. The rows below are picked from it. */
+  products: Product[];
 }
 
 export default function HomePageClient({
   categories,
-  newProducts,
-  saleProducts,
-  allProducts,
-  flashSale,
-  apiReachable,
+  products,
 }: Readonly<HomePageClientProps>) {
   const router = useRouter();
   const [saleExpired, setSaleExpired] = useState(false);
   const [activeTab, setActiveTab] = useState<string>(ALL_TAB);
 
-  const flashEndsAt = flashSale.endsAt ? new Date(flashSale.endsAt) : null;
-  const showFlashCountdown =
-    !saleExpired && flashSale.active && flashEndsAt && flashEndsAt.getTime() > new Date().getTime();
+  const allProducts = products;
+  const newProducts = useMemo(() => allProducts.filter((p) => p.isNew), [allProducts]);
+  const saleProducts = useMemo(() => allProducts.filter((p) => p.isSale), [allProducts]);
 
+  // The countdown runs to the first sale that ends.
+  const flashEndsAt = useMemo(() => {
+    const ends = saleProducts
+      .map((p) => (p.saleEndsAt ? new Date(p.saleEndsAt).getTime() : NaN))
+      .filter((t) => Number.isFinite(t));
+    return ends.length > 0 ? new Date(Math.min(...ends)) : null;
+  }, [saleProducts]);
+  const showFlashCountdown = !saleExpired && flashEndsAt !== null;
+
+  // The page is served from cache and prices come from the server only (never from
+  // the visitor's clock). When the countdown ends, the countdown goes away and, a
+  // moment later, the page is fetched again: by then the API has told the storefront
+  // to rebuild with list prices.
   const handleSaleExpire = useCallback(() => {
     setSaleExpired(true);
-    router.refresh();
+    window.setTimeout(() => router.refresh(), 2500);
   }, [router]);
 
   const railProducts = useMemo(() => pickRail(allProducts), [allProducts]);
@@ -161,11 +167,10 @@ export default function HomePageClient({
 
   return (
     <div className="max-w-full">
-      {!apiReachable || catalogEmpty ? (
+      {/* A hint for developers only; visitors never see setup instructions. */}
+      {catalogEmpty && process.env.NODE_ENV !== 'production' ? (
         <div className="mx-5 md:mx-10 mt-4 px-4 py-3 text-sm border border-(--tn-border-strong) bg-(--tn-bg-surface) text-(--tn-fg-1) rounded-button">
-          {!apiReachable
-            ? 'Không kết nối API. Chạy `pnpm dev:api` (port 8888) rồi `pnpm seed:api`.'
-            : 'API đã kết nối nhưng chưa có sản phẩm. Chạy seed từ CMS hoặc `pnpm seed:api`.'}
+          Chưa có sản phẩm. Chạy `pnpm dev:api` (port 8888) rồi `pnpm seed:api`, hoặc seed từ CMS.
         </div>
       ) : null}
 
@@ -342,7 +347,6 @@ export default function HomePageClient({
                 placeholder="blur"
                 sizes="(max-width: 768px) 100vw, 40vw"
                 className="tn-img object-cover object-[50%_35%]"
-                data-loaded="true"
               />
             </div>
           </Reveal>
