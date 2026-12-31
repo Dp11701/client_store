@@ -1,18 +1,21 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
-import { Hanger } from '@/components/home/RailStage';
-import StudioBackdrop from '@/components/common/StudioBackdrop';
-import { cn } from '@/lib/utils';
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
+import { Hanger } from "@/components/home/RailStage";
+import StudioBackdrop from "@/components/common/StudioBackdrop";
+import { cn } from "@/lib/utils";
 
 /** Shared with the detail tab so the same photo is one download, not two. */
-export const GALLERY_SIZES = '(max-width: 1023px) min(70vw, 400px), 40vw';
+export const GALLERY_SIZES = "(max-width: 1023px) min(70vw, 400px), 40vw";
+
+/** More photos than this and the numbered buttons no longer fit a phone: the counter takes over. */
+const MAX_PILLS = 6;
 
 function pad(n: number) {
-  return String(n).padStart(2, '0');
+  return String(n).padStart(2, "0");
 }
 
 /**
@@ -22,6 +25,10 @@ function pad(n: number) {
  * Only the photo on show is fetched with the page. The next one is fetched
  * quietly once that has arrived, and the rest when the visitor turns to them,
  * so a phone does not download the whole set to show a single picture.
+ *
+ * On phones and tablets the photos sit side by side in a strip the visitor
+ * swipes with a finger (native scrolling with snap points, see `.hang-photos`
+ * in globals.css). On wide screens they are stacked and cross-fade.
  */
 export function ProductGallery({
   productId,
@@ -51,12 +58,20 @@ export function ProductGallery({
     (...wantedIdx: number[]) => {
       if (count === 0) return;
       setMounted((prev) => {
-        const next = wantedIdx.map((i) => ((i % count) + count) % count).filter((i) => !prev.includes(i));
+        const next = wantedIdx
+          .map((i) => ((i % count) + count) % count)
+          .filter((i) => !prev.includes(i));
         return next.length > 0 ? [...prev, ...new Set(next)] : prev;
       });
     },
-    [count]
+    [count],
   );
+
+  /** True while the photos are laid out as a swipe strip (phones and tablets). */
+  const isStrip = useCallback(() => {
+    const el = photoRef.current;
+    return !!el && el.scrollWidth > el.clientWidth + 1;
+  }, []);
 
   const show = useCallback(
     (next: number) => {
@@ -64,19 +79,61 @@ export function ProductGallery({
       const idx = ((next % count) + count) % count;
       wanted.current = idx;
       setMainIdx(idx);
+      if (isStrip()) {
+        // The strip does the moving; the observer below follows it.
+        const el = photoRef.current!;
+        mount(idx - 1, idx, idx + 1);
+        el.scrollTo({
+          left: idx * el.clientWidth,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "auto"
+            : "smooth",
+        });
+        return;
+      }
       // The one asked for, and its neighbour on the far side for the next turn.
       mount(idx, idx + 1);
       if (loaded.current.has(idx)) setShownIdx(idx);
       // The hanger settles after the piece is turned.
       const el = pieceRef.current;
-      if (el && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        el.dataset.swing = 'false';
+      if (
+        el &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        el.dataset.swing = "false";
         void el.offsetWidth;
-        el.dataset.swing = 'true';
+        el.dataset.swing = "true";
       }
     },
-    [count, mount]
+    [count, mount, isStrip],
   );
+
+  // Follow the finger: whichever photo fills the frame becomes the current one,
+  // and its neighbours are fetched so the next swipe has something to show.
+  useEffect(() => {
+    const frame = photoRef.current;
+    if (!frame || count <= 1) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!isStrip()) return;
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const idx = Number((entry.target as HTMLElement).dataset.slide);
+          if (!Number.isInteger(idx)) continue;
+          wanted.current = idx;
+          setMainIdx(idx);
+          setShownIdx(idx);
+          mount(idx - 1, idx, idx + 1);
+        }
+      },
+      { root: frame, threshold: 0.6 },
+    );
+    frame
+      .querySelectorAll<HTMLElement>("[data-slide]")
+      .forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [count, mount, isStrip]);
 
   const onPhotoLoad = useCallback(
     (i: number) => {
@@ -85,7 +142,7 @@ export function ProductGallery({
       // With the first photo in, fetch the second so the first turn is instant.
       if (i === 0) mount(1);
     },
-    [mount]
+    [mount],
   );
 
   // A photo that fails must not hold the gallery on the previous one. Listened for
@@ -98,25 +155,29 @@ export function ProductGallery({
       const idx = Number((e.target as HTMLElement | null)?.dataset?.photoIndex);
       if (Number.isInteger(idx)) onPhotoLoad(idx);
     };
-    frame.addEventListener('error', onError, true);
-    return () => frame.removeEventListener('error', onError, true);
+    frame.addEventListener("error", onError, true);
+    return () => frame.removeEventListener("error", onError, true);
   }, [onPhotoLoad]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === 'ArrowLeft') show(safeIdx - 1);
-      if (e.key === 'ArrowRight') show(safeIdx + 1);
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowLeft") show(safeIdx - 1);
+      if (e.key === "ArrowRight") show(safeIdx + 1);
     }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [show, safeIdx]);
 
   return (
     <div className="hang-stage order-1 lg:self-start lg:sticky lg:top-(--tn-header-h) pt-12 lg:pt-14 pb-2">
       <StudioBackdrop />
-      <div className="hang-rail" style={{ top: 'var(--hang-top)' }} aria-hidden />
+      <div
+        className="hang-rail"
+        style={{ top: "var(--hang-top)" }}
+        aria-hidden
+      />
 
       <Link
         href="/"
@@ -131,7 +192,7 @@ export function ProductGallery({
         <Hanger />
         <div
           ref={photoRef}
-          className="rail-photo"
+          className="rail-photo hang-photos"
           style={{ viewTransitionName: `product-img-${productId}` }}
         >
           {count === 0 ? (
@@ -139,27 +200,31 @@ export function ProductGallery({
               Chưa có ảnh sản phẩm
             </div>
           ) : (
-            images.map((img, i) =>
-              mounted.includes(i) ? (
-                <Image
-                  key={`${productId}-${img}-${i}`}
-                  src={img}
-                  alt={i === safeShown ? title : ''}
-                  fill
-                  preload={i === 0}
-                  fetchPriority={i === 0 ? 'high' : undefined}
-                  loading={i === 0 ? undefined : 'eager'}
-                  sizes={GALLERY_SIZES}
-                  data-photo-index={i}
-                  onLoad={() => onPhotoLoad(i)}
-                  className={cn(
-                    'object-cover transition-opacity duration-500 ease-out',
-                    safeShown === i ? 'opacity-100 z-[1]' : 'opacity-0 z-0'
-                  )}
-                  aria-hidden={i !== safeShown}
-                />
-              ) : null
-            )
+            images.map((img, i) => (
+              <div
+                key={`${productId}-${img}-${i}`}
+                className="hang-slide"
+                data-slide={i}
+                data-shown={safeShown === i}
+                aria-hidden={i !== safeShown}
+              >
+                {mounted.includes(i) ? (
+                  <Image
+                    src={img}
+                    alt={i === safeShown ? title : ""}
+                    fill
+                    preload={i === 0}
+                    fetchPriority={i === 0 ? "high" : undefined}
+                    loading={i === 0 ? undefined : "eager"}
+                    sizes={GALLERY_SIZES}
+                    data-photo-index={i}
+                    onLoad={() => onPhotoLoad(i)}
+                    draggable={false}
+                    className="object-cover select-none"
+                  />
+                ) : null}
+              </div>
+            ))
           )}
         </div>
       </div>
@@ -185,31 +250,39 @@ export function ProductGallery({
             </button>
           </div>
 
-          <div
-            className="flex items-center gap-0.5 p-1 rounded-pill bg-(--tn-bg-elevated)"
-            role="group"
-            aria-label="Chọn ảnh"
-          >
-            {images.map((img, i) => (
-              <button
-                key={`pill-${img}-${i}`}
-                type="button"
-                onClick={() => show(i)}
-                aria-label={`Ảnh ${i + 1}`}
-                aria-pressed={safeIdx === i}
-                className={cn(
-                  'min-w-9 h-7 px-2.5 rounded-pill font-mono text-[10.5px] tracking-[0.06em] transition-colors duration-fast',
-                  safeIdx === i
-                    ? 'bg-(--tn-fg-1) text-(--tn-bg-surface)'
-                    : 'text-(--tn-fg-2) hover:text-(--tn-fg-1)'
-                )}
-              >
-                {pad(i + 1)}
-              </button>
-            ))}
-          </div>
+          {count <= MAX_PILLS ? (
+            <div
+              className="flex items-center gap-0.5 p-1 rounded-pill bg-(--tn-bg-elevated)"
+              role="group"
+              aria-label="Chọn ảnh"
+            >
+              {images.map((img, i) => (
+                <button
+                  key={`pill-${img}-${i}`}
+                  type="button"
+                  onClick={() => show(i)}
+                  aria-label={`Ảnh ${i + 1}`}
+                  aria-pressed={safeIdx === i}
+                  className={cn(
+                    "min-w-9 h-7 px-2.5 rounded-pill font-mono text-[10.5px] tracking-[0.06em] transition-colors duration-fast",
+                    safeIdx === i
+                      ? "bg-(--tn-fg-1) text-(--tn-bg-surface)"
+                      : "text-(--tn-fg-2) hover:text-(--tn-fg-1)",
+                  )}
+                >
+                  {pad(i + 1)}
+                </button>
+              ))}
+            </div>
+          ) : null}
 
-          <p className="text-eyebrow text-(--tn-fg-3) hidden sm:block tabular-nums">
+          <p
+            className={cn(
+              "text-eyebrow text-(--tn-fg-3) tabular-nums",
+              count <= MAX_PILLS && "hidden sm:block",
+            )}
+            aria-live="polite"
+          >
             {pad(safeIdx + 1)} / {pad(count)}
           </p>
         </div>

@@ -808,9 +808,43 @@ body,
   animation: hang-settle 900ms var(--ease-rail) backwards;
 }
 
+/* The photos of the hanging piece. Wide screens: stacked, the one on show fades in.
+   Phones and tablets (below): a strip moved with a finger, one photo per stop. */
+.hang-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+}
+.hang-slide[data-shown='true'] {
+  opacity: 1;
+  z-index: 1;
+}
+
 @media (max-width: 1023px) {
   .hang-stage {
     --hang-w: min(76%, 400px);
+  }
+  .hang-photos {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    /* A sideways swipe on the photo must not turn into the browser's back gesture. */
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .hang-photos::-webkit-scrollbar {
+    display: none;
+  }
+  .hang-slide {
+    position: relative;
+    inset: auto;
+    flex: 0 0 100%;
+    opacity: 1;
+    transition: none;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
   }
 }
 
@@ -830,5 +864,8 @@ body,
   }
   .hang-piece[data-swing='true'] {
     animation: none;
+  }
+  .hang-slide {
+    transition: none;
   }
 }
