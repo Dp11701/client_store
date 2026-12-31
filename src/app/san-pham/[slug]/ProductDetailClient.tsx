@@ -520,37 +520,6 @@ export default function ProductDetailClient({
               </div>
             )}
 
-            {/* Trust — 3 cột theo design */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[var(--tn-border)]">
-              {[
-                {
-                  title: 'Giao trong',
-                  highlight: '24–48h',
-                  desc: 'tại HN/HCM',
-                },
-                {
-                  title: 'Còn hàng tại',
-                  highlight: '5 showroom',
-                  desc: 'Kiểm tra cửa hàng',
-                  link: true,
-                },
-              ].map(({ title, highlight, desc, link }) => (
-                <div key={title} className="text-center sm:text-left py-2">
-                  <p className="text-[12px] text-[var(--tn-fg-3)]">{title}</p>
-                  <p className="text-[15px] font-semibold text-[var(--tn-fg-1)] my-0.5">{highlight}</p>
-                  {link ? (
-                    <button
-                      type="button"
-                      className="text-[12px] text-[var(--tn-primary)] underline underline-offset-2"
-                    >
-                      {desc}
-                    </button>
-                  ) : (
-                    <p className="text-[12px] text-[var(--tn-fg-3)] leading-relaxed">{desc}</p>
-                  )}
-                </div>
-              ))}
-            </div>
 
             {activeProduct.sizes.length > 0 && (
               <StylistPromoCard

@@ -11,6 +11,9 @@ import { cn } from "@/lib/utils";
 /** Shared with the detail tab so the same photo is one download, not two. */
 export const GALLERY_SIZES = "(max-width: 1023px) min(70vw, 400px), 40vw";
 
+/** In the swipe strip, how many photos past the current one are fetched ahead of the finger. */
+const AHEAD = 2;
+
 /** More photos than this and the numbered buttons no longer fit a phone: the counter takes over. */
 const MAX_PILLS = 6;
 
@@ -67,6 +70,13 @@ export function ProductGallery({
     [count],
   );
 
+  /** The photos to have ready around `idx` in the swipe strip, which does not wrap round. */
+  const around = useCallback(
+    (idx: number) =>
+      [idx - 1, idx, idx + 1, idx + AHEAD].filter((i) => i >= 0 && i < count),
+    [count],
+  );
+
   /** True while the photos are laid out as a swipe strip (phones and tablets). */
   const isStrip = useCallback(() => {
     const el = photoRef.current;
@@ -82,7 +92,7 @@ export function ProductGallery({
       if (isStrip()) {
         // The strip does the moving; the observer below follows it.
         const el = photoRef.current!;
-        mount(idx - 1, idx, idx + 1);
+        mount(...around(idx));
         el.scrollTo({
           left: idx * el.clientWidth,
           behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -106,7 +116,7 @@ export function ProductGallery({
         el.dataset.swing = "true";
       }
     },
-    [count, mount, isStrip],
+    [count, mount, isStrip, around],
   );
 
   // Follow the finger: whichever photo fills the frame becomes the current one,
@@ -124,7 +134,8 @@ export function ProductGallery({
           wanted.current = idx;
           setMainIdx(idx);
           setShownIdx(idx);
-          mount(idx - 1, idx, idx + 1);
+          // Fetched before the finger gets there, so a swipe never lands on an empty frame.
+          mount(...around(idx));
         }
       },
       { root: frame, threshold: 0.6 },
@@ -133,16 +144,20 @@ export function ProductGallery({
       .querySelectorAll<HTMLElement>("[data-slide]")
       .forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [count, mount, isStrip]);
+  }, [count, mount, isStrip, around]);
 
   const onPhotoLoad = useCallback(
     (i: number) => {
       loaded.current.add(i);
       if (wanted.current === i) setShownIdx(i);
-      // With the first photo in, fetch the second so the first turn is instant.
-      if (i === 0) mount(1);
+      // With the first photo in, fetch the second so the first turn is instant;
+      // in the swipe strip, the one after it as well.
+      if (i === 0) {
+        if (isStrip()) mount(...around(0));
+        else mount(1);
+      }
     },
-    [mount],
+    [mount, isStrip, around],
   );
 
   // A photo that fails must not hold the gallery on the previous one. Listened for
@@ -218,7 +233,10 @@ export function ProductGallery({
                     loading={i === 0 ? undefined : "eager"}
                     sizes={GALLERY_SIZES}
                     data-photo-index={i}
-                    onLoad={() => onPhotoLoad(i)}
+                    onLoad={(e) => {
+                      e.currentTarget.dataset.in = "true";
+                      onPhotoLoad(i);
+                    }}
                     draggable={false}
                     className="object-cover select-none"
                   />

@@ -846,6 +846,15 @@ body,
     scroll-snap-align: center;
     scroll-snap-stop: always;
   }
+  /* A photo that arrives after the visitor has reached it fades in. The first one
+     comes with the page and is never hidden. */
+  .hang-slide:not(:first-child) img {
+    opacity: 0;
+    transition: opacity 260ms ease-out;
+  }
+  .hang-slide:not(:first-child) img[data-in='true'] {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -865,7 +874,8 @@ body,
   .hang-piece[data-swing='true'] {
     animation: none;
   }
-  .hang-slide {
+  .hang-slide,
+  .hang-slide img {
     transition: none;
   }
 }
