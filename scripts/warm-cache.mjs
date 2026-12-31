@@ -82,7 +82,8 @@ async function main() {
 
   // Gallery photos beyond the first are only mounted when a visitor turns to them,
   // so they are not in the HTML. Take the media address from a URL that is.
-  const sample = [...images].find((u) => u.includes('%2Fmedia%2F'));
+  // Uploaded photos only: bundled pictures live under /_next/static/media and must not match.
+  const sample = [...images].find((u) => u.includes('%2Fmedia%2Fstore%2F'));
   const mediaBase = sample
     ? decodeURIComponent(sample.split('url=')[1].split('&')[0]).split('/media/')[0] + '/media'
     : null;
