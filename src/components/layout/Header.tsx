@@ -64,7 +64,6 @@ const Header: React.FC<HeaderProps> = ({ categories }) => {
   const wishlistCount = useWishlistStore((s) => s.items.length);
   const user = useAuthStore((s) => s.user);
   const [menuOpen, setMenuOpen] = useState(false);
-  const isHome = pathname === '/';
 
   useBodyScrollLock(menuOpen);
 
@@ -86,12 +85,9 @@ const Header: React.FC<HeaderProps> = ({ categories }) => {
 
   return (
     <>
-      {/* The home stage owns the whole first screen, so the notice sits on every other page. */}
-      {!isHome ? (
-        <p className="text-eyebrow text-center text-(--tn-fg-2) border-b border-(--tn-border) px-4 py-2.5 leading-[1.5]">
-          {ANNOUNCEMENT}
-        </p>
-      ) : null}
+      <p className="text-eyebrow text-center text-(--tn-fg-2) border-b border-(--tn-border) px-4 py-2.5 leading-[1.5]">
+        {ANNOUNCEMENT}
+      </p>
 
       <header
         className="sticky top-0 z-40 bg-(--tn-bg-page) md:bg-(--tn-bg-page)/90 md:backdrop-blur-md"

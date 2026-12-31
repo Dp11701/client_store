@@ -29,6 +29,8 @@ export interface CategoryCardProps {
   fallbackImage?: string;
   /** Number of products in the category, shown beside the name. */
   count?: number;
+  /** Small type and name only on phones, for rows of three or more tiles. */
+  compact?: boolean;
 }
 
 export default function CategoryCard({
@@ -38,6 +40,7 @@ export default function CategoryCard({
   size = 'default',
   fallbackImage,
   count,
+  compact = false,
 }: Readonly<CategoryCardProps>) {
   const imageUrl = getCategoryImageUrl(category, fallbackImage);
   const featured = size === 'featured';
@@ -62,7 +65,9 @@ export default function CategoryCard({
             sizes={
               featured
                 ? '(max-width: 767px) 90vw, 45vw'
-                : '(max-width: 767px) 45vw, 31vw'
+                : compact
+                  ? '(max-width: 767px) 30vw, 40vw'
+                  : '(max-width: 767px) 45vw, 31vw'
             }
             preload={priority}
             className="object-cover group-hover:scale-[1.045]"
@@ -70,22 +75,29 @@ export default function CategoryCard({
         ) : (
           <span
             aria-hidden
-            className="absolute inset-0 flex items-center justify-center px-4 text-center font-display italic text-(--tn-fg-3) text-[28px] md:text-[34px] leading-[1.15]"
+            className={cn(
+              'absolute inset-0 flex items-center justify-center px-4 text-center font-display italic text-(--tn-fg-3) md:text-[34px] leading-[1.15]',
+              compact ? 'text-[18px]' : 'text-[28px]'
+            )}
           >
             {category.name}
           </span>
         )}
       </div>
-      <div className="flex items-baseline justify-between gap-3 mt-3">
+      <div className={cn('flex items-baseline justify-between gap-3', compact ? 'mt-2 md:mt-3' : 'mt-3')}>
         <h3
           className={cn(
             'font-display font-medium text-(--tn-fg-1) leading-[1.2]',
-            featured ? 'text-[28px] md:text-[24px]' : 'text-[22px] md:text-[24px]'
+            featured
+              ? 'text-[28px] md:text-[24px]'
+              : compact
+                ? 'text-[17px] md:text-[24px]'
+                : 'text-[22px] md:text-[24px]'
           )}
         >
           {category.name}
         </h3>
-        <span className="flex items-baseline gap-2.5 shrink-0">
+        <span className={cn('flex items-baseline gap-2.5 shrink-0', compact && 'max-md:hidden')}>
           {count ? (
             // Half-width cards on phones have no room for it beside the name.
             <span className={cn('text-eyebrow text-(--tn-fg-3)', !featured && 'max-sm:hidden')}>
@@ -100,7 +112,7 @@ export default function CategoryCard({
         </span>
       </div>
       {category.description ? (
-        <p className="mt-1.5 text-[13px] text-(--tn-fg-3) line-clamp-2 max-w-md">
+        <p className={cn('mt-1.5 text-[13px] text-(--tn-fg-3) line-clamp-2 max-w-md', compact && 'max-md:hidden')}>
           {category.description}
         </p>
       ) : null}
