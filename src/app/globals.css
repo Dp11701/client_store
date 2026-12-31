@@ -845,6 +845,8 @@ body,
     transition: none;
     scroll-snap-align: center;
     scroll-snap-stop: always;
+    /* Nothing inside a photo's box can affect the page around it. */
+    contain: layout paint;
   }
   /* A photo that arrives after the visitor has reached it fades in. The first one
      comes with the page and is never hidden. */

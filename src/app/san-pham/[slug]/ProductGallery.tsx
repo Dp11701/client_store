@@ -1,15 +1,19 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, X } from "lucide-react";
-import { Hanger } from "@/components/home/RailStage";
-import StudioBackdrop from "@/components/common/StudioBackdrop";
-import { cn } from "@/lib/utils";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { Hanger } from '@/components/home/RailStage';
+import StudioBackdrop from '@/components/common/StudioBackdrop';
+import { cn } from '@/lib/utils';
 
 /** Shared with the detail tab so the same photo is one download, not two. */
-export const GALLERY_SIZES = "(max-width: 1023px) min(70vw, 400px), 40vw";
+export const GALLERY_SIZES =
+  // Phones with dense screens get the 640-wide file (about 2.4 device pixels per CSS pixel
+  // in this slot): a third fewer pixels to download, decode and draw than the 828-wide one,
+  // and the same file the product cards already fetched.
+  '(max-width: 1023px) and (min-resolution: 2.5dppx) min(48vw, 213px), (max-width: 1023px) min(70vw, 400px), 40vw';
 
 /** In the swipe strip, how many photos past the current one are fetched ahead of the finger. */
 const AHEAD = 2;
@@ -18,7 +22,7 @@ const AHEAD = 2;
 const MAX_PILLS = 6;
 
 function pad(n: number) {
-  return String(n).padStart(2, "0");
+  return String(n).padStart(2, '0');
 }
 
 /**
@@ -51,6 +55,8 @@ export function ProductGallery({
   const [mounted, setMounted] = useState<readonly number[]>([0]);
   const loaded = useRef(new Set<number>());
   const wanted = useRef(0);
+  /** Set once the visitor has swiped: from then on the rest of the photos are fetched one by one. */
+  const browsing = useRef(false);
   const pieceRef = useRef<HTMLDivElement>(null);
   const photoRef = useRef<HTMLDivElement>(null);
 
@@ -61,20 +67,17 @@ export function ProductGallery({
     (...wantedIdx: number[]) => {
       if (count === 0) return;
       setMounted((prev) => {
-        const next = wantedIdx
-          .map((i) => ((i % count) + count) % count)
-          .filter((i) => !prev.includes(i));
+        const next = wantedIdx.map((i) => ((i % count) + count) % count).filter((i) => !prev.includes(i));
         return next.length > 0 ? [...prev, ...new Set(next)] : prev;
       });
     },
-    [count],
+    [count]
   );
 
   /** The photos to have ready around `idx` in the swipe strip, which does not wrap round. */
   const around = useCallback(
-    (idx: number) =>
-      [idx - 1, idx, idx + 1, idx + AHEAD].filter((i) => i >= 0 && i < count),
-    [count],
+    (idx: number) => [idx - 1, idx, idx + 1, idx + AHEAD].filter((i) => i >= 0 && i < count),
+    [count]
   );
 
   /** True while the photos are laid out as a swipe strip (phones and tablets). */
@@ -95,10 +98,7 @@ export function ProductGallery({
         mount(...around(idx));
         el.scrollTo({
           left: idx * el.clientWidth,
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-            .matches
-            ? "auto"
-            : "smooth",
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
         });
         return;
       }
@@ -107,57 +107,79 @@ export function ProductGallery({
       if (loaded.current.has(idx)) setShownIdx(idx);
       // The hanger settles after the piece is turned.
       const el = pieceRef.current;
-      if (
-        el &&
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        el.dataset.swing = "false";
+      if (el && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.dataset.swing = 'false';
         void el.offsetWidth;
-        el.dataset.swing = "true";
+        el.dataset.swing = 'true';
       }
     },
-    [count, mount, isStrip, around],
+    [count, mount, isStrip, around]
   );
 
-  // Follow the finger: whichever photo fills the frame becomes the current one,
-  // and its neighbours are fetched so the next swipe has something to show.
+  // Follow the finger, but only once it has let go. While the strip is moving the
+  // page does nothing at all: the observer just notes which photo fills the frame,
+  // and the counter, the buttons and the next downloads are brought up to date
+  // when the strip comes to rest.
   useEffect(() => {
     const frame = photoRef.current;
     if (!frame || count <= 1) return;
+    let pending = -1;
+    let timer = 0;
+    const settle = () => {
+      window.clearTimeout(timer);
+      if (pending < 0 || !isStrip()) return;
+      const idx = pending;
+      pending = -1;
+      wanted.current = idx;
+      browsing.current = true;
+      setMainIdx(idx);
+      setShownIdx(idx);
+      mount(...around(idx));
+    };
     const io = new IntersectionObserver(
       (entries) => {
         if (!isStrip()) return;
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           const idx = Number((entry.target as HTMLElement).dataset.slide);
-          if (!Number.isInteger(idx)) continue;
-          wanted.current = idx;
-          setMainIdx(idx);
-          setShownIdx(idx);
-          // Fetched before the finger gets there, so a swipe never lands on an empty frame.
-          mount(...around(idx));
+          if (Number.isInteger(idx)) pending = idx;
         }
+        // Browsers without `scrollend` settle a moment after the last photo crossed over.
+        window.clearTimeout(timer);
+        timer = window.setTimeout(settle, 'onscrollend' in window ? 400 : 220);
       },
-      { root: frame, threshold: 0.6 },
+      { root: frame, threshold: 0.6 }
     );
-    frame
-      .querySelectorAll<HTMLElement>("[data-slide]")
-      .forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    frame.querySelectorAll<HTMLElement>('[data-slide]').forEach((el) => io.observe(el));
+    frame.addEventListener('scrollend', settle);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(timer);
+      frame.removeEventListener('scrollend', settle);
+    };
   }, [count, mount, isStrip, around]);
 
   const onPhotoLoad = useCallback(
     (i: number) => {
       loaded.current.add(i);
       if (wanted.current === i) setShownIdx(i);
-      // With the first photo in, fetch the second so the first turn is instant;
-      // in the swipe strip, the one after it as well.
-      if (i === 0) {
-        if (isStrip()) mount(...around(0));
-        else mount(1);
+      if (!isStrip()) {
+        // With the first photo in, fetch the second so the first turn is instant.
+        if (i === 0) mount(1);
+        return;
+      }
+      // Swipe strip: two photos are kept ready from the start. Once the visitor has
+      // swiped, each photo that arrives asks for the next one still missing, so the
+      // whole set comes in one at a time and no swipe has to wait for a download.
+      if (i === 0) mount(...around(0));
+      if (browsing.current) {
+        setMounted((prev) => {
+          for (let n = 0; n < count; n++) if (!prev.includes(n)) return [...prev, n];
+          return prev;
+        });
       }
     },
-    [mount, isStrip, around],
+    [mount, isStrip, around, count]
   );
 
   // A photo that fails must not hold the gallery on the previous one. Listened for
@@ -170,29 +192,25 @@ export function ProductGallery({
       const idx = Number((e.target as HTMLElement | null)?.dataset?.photoIndex);
       if (Number.isInteger(idx)) onPhotoLoad(idx);
     };
-    frame.addEventListener("error", onError, true);
-    return () => frame.removeEventListener("error", onError, true);
+    frame.addEventListener('error', onError, true);
+    return () => frame.removeEventListener('error', onError, true);
   }, [onPhotoLoad]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.key === "ArrowLeft") show(safeIdx - 1);
-      if (e.key === "ArrowRight") show(safeIdx + 1);
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowLeft') show(safeIdx - 1);
+      if (e.key === 'ArrowRight') show(safeIdx + 1);
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, [show, safeIdx]);
 
   return (
     <div className="hang-stage order-1 lg:self-start lg:sticky lg:top-(--tn-header-h) pt-12 lg:pt-14 pb-2">
       <StudioBackdrop />
-      <div
-        className="hang-rail"
-        style={{ top: "var(--hang-top)" }}
-        aria-hidden
-      />
+      <div className="hang-rail" style={{ top: 'var(--hang-top)' }} aria-hidden />
 
       <Link
         href="/"
@@ -226,15 +244,15 @@ export function ProductGallery({
                 {mounted.includes(i) ? (
                   <Image
                     src={img}
-                    alt={i === safeShown ? title : ""}
+                    alt={i === safeShown ? title : ''}
                     fill
                     preload={i === 0}
-                    fetchPriority={i === 0 ? "high" : undefined}
-                    loading={i === 0 ? undefined : "eager"}
+                    fetchPriority={i === 0 ? 'high' : undefined}
+                    loading={i === 0 ? undefined : 'eager'}
                     sizes={GALLERY_SIZES}
                     data-photo-index={i}
                     onLoad={(e) => {
-                      e.currentTarget.dataset.in = "true";
+                      e.currentTarget.dataset.in = 'true';
                       onPhotoLoad(i);
                     }}
                     draggable={false}
@@ -282,10 +300,10 @@ export function ProductGallery({
                   aria-label={`Ảnh ${i + 1}`}
                   aria-pressed={safeIdx === i}
                   className={cn(
-                    "min-w-9 h-7 px-2.5 rounded-pill font-mono text-[10.5px] tracking-[0.06em] transition-colors duration-fast",
+                    'min-w-9 h-7 px-2.5 rounded-pill font-mono text-[10.5px] tracking-[0.06em] transition-colors duration-fast',
                     safeIdx === i
-                      ? "bg-(--tn-fg-1) text-(--tn-bg-surface)"
-                      : "text-(--tn-fg-2) hover:text-(--tn-fg-1)",
+                      ? 'bg-(--tn-fg-1) text-(--tn-bg-surface)'
+                      : 'text-(--tn-fg-2) hover:text-(--tn-fg-1)'
                   )}
                 >
                   {pad(i + 1)}
@@ -296,8 +314,8 @@ export function ProductGallery({
 
           <p
             className={cn(
-              "text-eyebrow text-(--tn-fg-3) tabular-nums",
-              count <= MAX_PILLS && "hidden sm:block",
+              'text-eyebrow text-(--tn-fg-3) tabular-nums',
+              count <= MAX_PILLS && 'hidden sm:block'
             )}
             aria-live="polite"
           >
