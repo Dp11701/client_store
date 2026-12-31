@@ -193,7 +193,7 @@ export default function HomePageClient({
           </div>
           <div className="px-5 pt-6 pb-9 md:p-0 md:col-span-5 md:col-start-2 md:row-start-1">
             <h1 className="font-display font-medium text-[34px] md:text-[56px] leading-[1.12] text-(--tn-fg-1) pb-1">
-              Mặc đẹp mỗi ngày, <em className="text-(--tn-fg-2) md:block">không cần cầu kỳ.</em>
+              Mặc đẹp mỗi ngày, <em className="block text-(--tn-fg-2)">không cần cầu kỳ.</em>
             </h1>
             <p className="mt-4 md:mt-6 text-[15px] md:text-[16px] leading-[1.7] text-(--tn-fg-2) max-w-[42ch]">
               Những bộ đồ dễ phối, dễ mặc, lên dáng gọn gàng cho ngày đi làm lẫn cuối tuần.
