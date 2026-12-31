@@ -43,31 +43,60 @@ export default function QrWaitingClient() {
     }
 
     const code = parseInt(orderCode, 10);
+    let checking = false;
+    let done = false;
 
     async function checkStatus() {
-      const data = await getOrderStatus(code);
-      if (!data) {
-        setError(true);
+      if (checking || done) return;
+      checking = true;
+      try {
+        const data = await getOrderStatus(code);
+        if (!data) {
+          // Mất mạng một nhịp (ví dụ vừa quay lại từ app ngân hàng) không phải là lỗi đơn hàng:
+          // chỉ báo lỗi khi chưa từng tải được đơn.
+          setOrder((prev) => {
+            if (!prev) setError(true);
+            return prev;
+          });
+          setLoading(false);
+          return;
+        }
+        setError(false);
+        setOrder(data);
         setLoading(false);
-        return;
-      }
-      setOrder(data);
-      setLoading(false);
 
-      if (data.paymentStatus === 'paid') {
-        if (intervalRef.current) clearInterval(intervalRef.current);
-        clearPendingOrderCache();
-        clearCart();
-        void refreshProfile();
-        router.push(`/thanh-toan/thanh-cong?code=${orderCode}`);
+        if (data.paymentStatus === 'paid') {
+          done = true;
+          if (intervalRef.current) clearInterval(intervalRef.current);
+          clearPendingOrderCache();
+          clearCart();
+          void refreshProfile();
+          router.push(`/thanh-toan/thanh-cong?code=${orderCode}`);
+        }
+      } finally {
+        checking = false;
       }
     }
 
     checkStatus();
     intervalRef.current = setInterval(checkStatus, POLL_MS);
 
+    // Điện thoại tạm dừng trang khi khách chuyển sang app ngân hàng. Lúc khách quay lại,
+    // hỏi trạng thái ngay thay vì chờ nhịp kế tiếp.
+    const onReturn = () => {
+      if (document.visibilityState === 'visible') void checkStatus();
+    };
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('pageshow', onReturn);
+    window.addEventListener('focus', onReturn);
+    window.addEventListener('online', onReturn);
+
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('pageshow', onReturn);
+      window.removeEventListener('focus', onReturn);
+      window.removeEventListener('online', onReturn);
     };
   }, [orderCode, router]);
 
@@ -140,9 +169,9 @@ export default function QrWaitingClient() {
       </div>
 
       <p className="text-[12px] text-[var(--tn-fg-3)] font-body text-center leading-relaxed mb-8">
-        Trang này tự động cập nhật sau khi nhận được giao dịch.
+        Sau khi bạn chuyển khoản, ngân hàng có thể mất một đến hai phút để báo về.
         <br />
-        Vui lòng ghi đúng nội dung chuyển khoản để xác nhận nhanh nhất.
+        Trang này tự cập nhật, bạn không cần tải lại. Hãy ghi đúng nội dung chuyển khoản.
       </p>
 
       <div className="text-center">
