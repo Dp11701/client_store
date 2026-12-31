@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Heart, Search, User } from 'lucide-react';
 import { useCartStore } from '@/store/cart';
@@ -9,6 +10,7 @@ import { useWishlistStore } from '@/store/wishlist';
 import { useAuthStore } from '@/store/auth';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { cn } from '@/lib/utils';
+import swan from '@/assets/brand/swan.png';
 import type { Category } from '@/types';
 
 const navLink = 'text-[13px] text-(--tn-fg-2) hover:text-(--tn-fg-1) transition-colors duration-fast';
@@ -89,7 +91,8 @@ const Header: React.FC<HeaderProps> = ({ categories }) => {
       >
         {/* Desktop */}
         <div className="hidden md:grid grid-cols-[auto_1fr_auto] items-center gap-8 h-(--tn-header-h) px-10">
-          <Link href="/" aria-label="Thiên Nga, trang chủ" className="shrink-0">
+          <Link href="/" aria-label="Thiên Nga, trang chủ" className="shrink-0 inline-flex items-center gap-3">
+            <Image src={swan} alt="" unoptimized loading="eager" className="h-[34px] w-auto select-none" draggable={false} />
             <span className="font-brand text-[21px] tracking-[0.2em] text-(--tn-fg-1) select-none">
               THIÊN NGA
             </span>
@@ -135,7 +138,8 @@ const Header: React.FC<HeaderProps> = ({ categories }) => {
 
         {/* Mobile bar */}
         <div className="md:hidden flex items-center justify-between h-(--tn-header-h) px-5">
-          <Link href="/" aria-label="Thiên Nga, trang chủ">
+          <Link href="/" aria-label="Thiên Nga, trang chủ" className="inline-flex items-center gap-2.5">
+            <Image src={swan} alt="" unoptimized loading="eager" className="h-[28px] w-auto select-none" draggable={false} />
             <span className="font-brand text-[18px] tracking-[0.2em] text-(--tn-fg-1)">THIÊN NGA</span>
           </Link>
           <div className="flex items-center gap-5">

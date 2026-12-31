@@ -2,6 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
+import swan from '@/assets/brand/swan.png';
 import { subscribeNewsletter } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
@@ -229,8 +231,9 @@ const Footer: React.FC = () => {
 
           {/* Brand column */}
           <div>
-            <div className="font-brand text-[24px] tracking-[0.2em] text-[var(--tn-fg-1)] mb-4 select-none">
-              THIÊN NGA
+            <div className="flex items-center gap-3.5 mb-4 select-none">
+              <Image src={swan} alt="" unoptimized className="h-[44px] w-auto" draggable={false} />
+              <span className="font-brand text-[24px] tracking-[0.2em] text-[var(--tn-fg-1)]">THIÊN NGA</span>
             </div>
             <p className="text-[13px] text-[var(--tn-fg-2)] leading-relaxed mb-6 max-w-[260px]">
               Thương hiệu thời trang công sở phân khúc premium dành cho phụ nữ
