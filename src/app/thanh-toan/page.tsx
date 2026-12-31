@@ -23,7 +23,6 @@ import { useAuthStore } from '@/store/auth';
 import { resolveProductImageUrl } from '@/lib/product';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-const FREE_SHIP_THRESHOLD = 1_500_000;
 const SHIP_FEE            = 30_000;
 const COD_SURCHARGE       = 30_000;
 const VAT_RATE            = 0.1;
@@ -99,9 +98,8 @@ export default function CheckoutPage() {
   // Derived totals
   const orderSummary  = cart.getOrderSummary();
   const subtotal      = orderSummary.subtotal;
-  const isFreeShip    = orderSummary.freeShipping;
   const isPickup      = shippingMethod === 'pickup';
-  const baseShipping  = isPickup || isFreeShip ? 0 : (selectedShipping.price || SHIP_FEE);
+  const baseShipping  = isPickup ? 0 : (selectedShipping.price || SHIP_FEE);
   const shippingCost  = paymentMethod === 'vietqr' ? 0 : baseShipping;
   const codFee        = paymentMethod === 'cod' ? COD_SURCHARGE : 0;
   const taxAmount     = Math.round((subtotal - orderSummary.voucherDiscount) * VAT_RATE);
@@ -644,7 +642,7 @@ export default function CheckoutPage() {
                       </div>
                     </div>
                     <span className="text-[13px] text-[var(--tn-fg-1)] font-mono whitespace-nowrap">
-                      {(opt.price === 0 || isFreeShip)
+                      {opt.price === 0
                         ? <span className="font-body text-[var(--tn-success)]">Miễn phí</span>
                         : formatVND(opt.price)
                       }

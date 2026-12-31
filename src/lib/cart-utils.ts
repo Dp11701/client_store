@@ -1,6 +1,5 @@
 import type { CartItem, Voucher } from '@/types';
 
-export const FREE_SHIP_THRESHOLD = 1_500_000;
 export const DEFAULT_SHIP_FEE = 30_000;
 
 export interface CartOrderSummary {
@@ -12,7 +11,6 @@ export interface CartOrderSummary {
   total: number;
   totalSavings: number;
   itemCount: number;
-  freeShipping: boolean;
 }
 
 export function makeCartLineId(productId: string, color: string, size: string) {
@@ -42,8 +40,7 @@ export function buildOrderSummary(
   const activeVoucher = voucher?.isActive ? voucher : null;
   const voucherDiscount = activeVoucher ? calculateVoucherDiscount(activeVoucher, subtotal) : 0;
 
-  const freeShipping = subtotal >= FREE_SHIP_THRESHOLD;
-  const shipping = freeShipping ? 0 : DEFAULT_SHIP_FEE;
+  const shipping = DEFAULT_SHIP_FEE;
   const total = Math.max(0, subtotal - voucherDiscount + shipping);
   const totalSavings = productSavings + voucherDiscount;
 
@@ -56,6 +53,5 @@ export function buildOrderSummary(
     total,
     totalSavings,
     itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
-    freeShipping,
   };
 }

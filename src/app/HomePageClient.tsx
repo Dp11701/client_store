@@ -4,14 +4,15 @@ import { useState, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Gift, RotateCcw, Scissors, Truck } from 'lucide-react';
+import { Gift, Scissors, Truck } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/Button';
 import ProductCard from '@/components/common/ProductCard';
 import CategoryCard from '@/components/common/CategoryCard';
+import StudioBackdrop from '@/components/common/StudioBackdrop';
 import lookbook from '@/assets/home/lookbook.jpg';
 import { Countdown } from '@/components/ui/Countdown';
 import type { Category, Product } from '@/types';
-import { cn } from '@/lib/utils';
+import { cn, formatVND } from '@/lib/utils';
 
 /** How many pieces the "featured" grid shows: two rows on desktop, four on phones. */
 const FEATURED_SIZE = 8;
@@ -28,8 +29,7 @@ const SEARCH_HREF = {
 } as const;
 
 const TRUST = [
-  { icon: Truck, title: 'Giao hàng toàn quốc', desc: 'Miễn phí cho đơn từ 1.500.000đ' },
-  { icon: RotateCcw, title: 'Đổi trả 14 ngày', desc: 'Không hài lòng? Hoàn toàn miễn phí' },
+  { icon: Truck, title: 'Giao hàng toàn quốc', desc: 'Phí vận chuyển tính khi thanh toán' },
   { icon: Scissors, title: 'Chế tác thủ công', desc: 'Mỗi thiết kế may thủ công tại Hà Nội' },
   { icon: Gift, title: 'Gói quà sang trọng', desc: 'Hộp cứng, giấy lụa và thiệp tay' },
 ] as const;
@@ -123,6 +123,14 @@ export default function HomePageClient({
 
   const featured = useMemo(() => pickFeatured(allProducts), [allProducts]);
 
+  // Two pieces beside the cover photo on wide screens: ones the featured grid
+  // does not already show, unless the catalogue is too small for that.
+  const coverPicks = useMemo(() => {
+    const inGrid = new Set(featured.map((p) => p.id));
+    const rest = allProducts.filter((p) => p.image && !inGrid.has(p.id));
+    return (rest.length >= 2 ? rest : featured).slice(0, 2);
+  }, [allProducts, featured]);
+
   // Each row below avoids what the rows above it already show.
   const flashSalePreview = useMemo(
     () => pickFresh(saleProducts, new Set(featured.map((p) => p.id))),
@@ -177,33 +185,63 @@ export default function HomePageClient({
         </div>
       ) : null}
 
-      {/* 1. Cover: one still photo, the headline and one way in. Nothing here moves. */}
-      <section className="tn-paper bg-(--tn-bg-surface) border-b border-(--tn-border)">
-        <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-12 md:gap-x-6 md:items-center md:px-10 md:py-14">
-          <div className="relative w-full aspect-[5/6] max-h-[46svh] md:max-h-none md:aspect-[4/5] md:col-span-5 md:col-start-8 md:row-start-1 overflow-hidden bg-(--tn-accent-soft)">
-            <Image
-              src={lookbook}
-              alt="Người mẫu mặc set áo khoác lửng và chân váy xếp ly màu kem"
-              fill
-              loading="eager"
-              fetchPriority="high"
-              sizes="(max-width: 767px) 100vw, 40vw"
-              className="object-cover object-[50%_26%] md:object-[50%_32%]"
-            />
+      {/* 1. Cover: a still photo, the headline and the way in. Two pieces stand beside it on wide screens. Nothing here moves. */}
+      <section className="home-hero">
+        <StudioBackdrop className="hidden md:block" />
+        <div className="relative max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-12 md:gap-x-6 md:items-center md:px-10 md:pt-12 md:pb-20">
+          <div className="md:col-span-6 md:col-start-7 md:row-start-1 lg:grid lg:grid-cols-6 lg:gap-x-5">
+            <div className="relative w-full aspect-[5/6] max-h-[46svh] md:max-h-none md:aspect-[3/4] lg:aspect-auto lg:col-span-4 overflow-hidden bg-(--tn-accent-soft) md:shadow-[0_24px_60px_-28px_rgba(60,56,48,0.45)]">
+              <Image
+                src={lookbook}
+                alt="Người mẫu mặc set áo khoác lửng và chân váy xếp ly màu kem"
+                fill
+                loading="eager"
+                fetchPriority="high"
+                sizes="(max-width: 767px) 100vw, (max-width: 1023px) 46vw, 30vw"
+                className="object-cover object-[50%_26%] md:object-[50%_32%]"
+              />
+            </div>
+            {coverPicks.length > 0 ? (
+              <div className="hidden lg:flex lg:col-span-2 flex-col gap-6 lg:pt-10">
+                {coverPicks.map((p) => (
+                  <Link key={p.id} href={`/san-pham/${p.slug}`} className="group block">
+                    <div className="relative aspect-[4/5] overflow-hidden bg-(--tn-accent-soft) shadow-[0_18px_44px_-24px_rgba(60,56,48,0.45)]">
+                      <Image
+                        src={p.image}
+                        alt=""
+                        fill
+                        sizes="(max-width: 1023px) 1px, 15vw"
+                        className="object-cover transition-transform duration-slow ease-smooth group-hover:scale-[1.04]"
+                      />
+                    </div>
+                    <p className="mt-2.5 text-[13px] leading-[1.35] text-(--tn-fg-1) line-clamp-1">{p.title}</p>
+                    <p className="mt-0.5 font-mono text-[12px] text-(--tn-fg-2)">{formatVND(p.price)}</p>
+                  </Link>
+                ))}
+              </div>
+            ) : null}
           </div>
-          <div className="px-5 pt-6 pb-9 md:p-0 md:col-span-5 md:col-start-2 md:row-start-1">
-            <h1 className="font-display font-medium text-[34px] md:text-[56px] leading-[1.12] text-(--tn-fg-1) pb-1">
-              Mặc đẹp mỗi ngày, <em className="block text-(--tn-fg-2)">không cần cầu kỳ.</em>
+          <div className="px-5 pt-6 pb-9 md:p-0 md:col-span-6 md:col-start-1 md:row-start-1">
+            <h1 className="font-display font-medium text-[34px] md:text-[44px] lg:text-[52px] xl:text-[64px] leading-[1.1] text-(--tn-fg-1) pb-1">
+              <span className="md:whitespace-nowrap">Mặc đẹp mỗi ngày,</span>{' '}
+              <em className="block text-(--tn-fg-2)">không cần cầu kỳ.</em>
             </h1>
             <p className="mt-4 md:mt-6 text-[15px] md:text-[16px] leading-[1.7] text-(--tn-fg-2) max-w-[42ch]">
               Những bộ đồ dễ phối, dễ mặc, lên dáng gọn gàng cho ngày đi làm lẫn cuối tuần.
             </p>
-            <Link
-              href="/tim-kiem"
-              className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'mt-6 md:mt-9')}
-            >
-              Mua ngay
-            </Link>
+            <div className="mt-6 md:mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+              <Link href="/tim-kiem" className={buttonVariants({ variant: 'primary', size: 'md' })}>
+                Mua ngay
+              </Link>
+              {newProducts.length > 0 ? (
+                <Link
+                  href={SEARCH_HREF.new}
+                  className="text-[13.5px] text-(--tn-fg-1) border-b border-(--tn-fg-1) pb-0.5 transition-colors duration-fast hover:text-(--tn-fg-2) hover:border-(--tn-fg-2)"
+                >
+                  Hàng mới về
+                </Link>
+              ) : null}
+            </div>
           </div>
         </div>
       </section>
@@ -342,7 +380,7 @@ export default function HomePageClient({
 
       {/* 6. Trust */}
       <section className="border-t border-(--tn-border) px-5 md:px-10 py-12 md:py-16">
-        <div className="max-w-[1400px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
+        <div className="max-w-[1400px] mx-auto grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-10">
           {TRUST.map(({ icon: Icon, title, desc }) => (
             <div key={title}>
               <Icon className="w-5 h-5 text-(--tn-fg-1) mb-4" strokeWidth={1.25} aria-hidden />

@@ -478,6 +478,21 @@ body,
   background-color: var(--tn-bg-page);
 }
 
+/* Home cover: the studio wall sits behind the headline and photos from tablets up. */
+.home-hero {
+  position: relative;
+  overflow: hidden;
+}
+.home-hero .tn-backdrop {
+  inset: 0;
+}
+.home-hero .tn-backdrop::after {
+  --fade: linear-gradient(to bottom, rgb(236 235 232 / 0) 62%, var(--tn-bg-page) 100%);
+}
+.home-hero .tn-backdrop img {
+  object-position: 30% 40%;
+}
+
 /* Category page head: the cover hangs from a rail in front of the wall. */
 .cat-hero {
   --hang-top: 44px;

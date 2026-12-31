@@ -520,17 +520,12 @@ export default function ProductDetailClient({
             )}
 
             {/* Trust — 3 cột theo design */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[var(--tn-border)]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[var(--tn-border)]">
               {[
                 {
                   title: 'Giao trong',
                   highlight: '24–48h',
-                  desc: 'tại HN/HCM · Miễn phí với đơn từ 1.500.000đ',
-                },
-                {
-                  title: 'Đổi trả miễn phí',
-                  highlight: '14 ngày',
-                  desc: 'Không hài lòng? Hoàn toàn miễn phí',
+                  desc: 'tại HN/HCM',
                 },
                 {
                   title: 'Còn hàng tại',

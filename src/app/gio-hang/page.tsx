@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Gift, Minus, Plus, Truck, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Gift, Minus, Plus, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import EmptyState from '@/components/ui/EmptyState';
@@ -13,48 +13,10 @@ import { useCartStore } from '@/store/cart';
 import { useAuthStore } from '@/store/auth';
 import { useCartHydrated } from '@/hooks/useCartHydrated';
 import { useWishlistStore } from '@/store/wishlist';
-import { FREE_SHIP_THRESHOLD } from '@/lib/cart-utils';
 import { formatVND } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 import type { CartItem } from '@/types';
 import { resolveProductImageUrl } from '@/lib/product';
-
-function FreeShippingBar({
-  total,
-  freeShipping,
-}: Readonly<{ total: number; freeShipping: boolean }>) {
-  const pct = Math.min((total / FREE_SHIP_THRESHOLD) * 100, 100);
-  const remain = FREE_SHIP_THRESHOLD - total;
-
-  return (
-    <div className="mb-8 md:mb-10">
-      <div className="flex items-center gap-2.5 mb-3">
-        <Truck size={17} strokeWidth={1.5} className="text-[var(--tn-fg-2)] shrink-0" aria-hidden />
-        <p className="text-[13px] md:text-[14px] text-[var(--tn-fg-2)]">
-          {freeShipping ? (
-            <>
-              Bạn được <strong className="text-[var(--tn-fg-1)] font-medium">miễn phí vận chuyển</strong>
-            </>
-          ) : (
-            <>
-              Mua thêm <strong className="text-[var(--tn-fg-1)] font-medium font-mono">{formatVND(remain)}</strong> để
-              được miễn phí vận chuyển
-            </>
-          )}
-        </p>
-      </div>
-      <div className="h-px bg-[var(--tn-border-strong)]">
-        <div
-          className={cn(
-            'h-[2px] -translate-y-px transition-all duration-normal',
-            freeShipping ? 'bg-[var(--tn-success)] w-full' : 'bg-[var(--tn-fg-1)]'
-          )}
-          style={freeShipping ? undefined : { width: `${pct}%` }}
-        />
-      </div>
-    </div>
-  );
-}
 
 function QuantityStepper({
   quantity,
@@ -277,8 +239,6 @@ export default function CartPage() {
           </p>
         </div>
 
-        <FreeShippingBar total={summary.subtotal} freeShipping={summary.freeShipping} />
-
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-10 lg:gap-16 items-start">
           <div>
             {/* Desktop table */}
@@ -411,14 +371,8 @@ export default function CartPage() {
                 )}
                 <div className="flex justify-between items-baseline">
                   <span className="text-[var(--tn-fg-2)]">Vận chuyển</span>
-                  <span
-                    className={cn(
-                      summary.freeShipping
-                        ? 'text-[var(--tn-success)]'
-                        : 'font-mono text-[13px] text-[var(--tn-fg-1)]'
-                    )}
-                  >
-                    {summary.freeShipping ? 'Miễn phí' : formatVND(summary.shipping)}
+                  <span className="font-mono text-[13px] text-[var(--tn-fg-1)]">
+                    {formatVND(summary.shipping)}
                   </span>
                 </div>
               </div>
