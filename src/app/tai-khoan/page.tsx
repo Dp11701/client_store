@@ -560,6 +560,11 @@ export default function AccountPage() {
                           Đơn tối thiểu {formatVND(v.minPurchase)}
                         </p>
                       )}
+                      {v.minItems ? (
+                        <p className="text-[11px] text-[var(--tn-fg-3)] font-body mt-1">
+                          Đơn từ {v.minItems} sản phẩm
+                        </p>
+                      ) : null}
                       {v.oncePerUser && (
                         <p className="text-[11px] text-[var(--tn-fg-3)] font-body mt-1">
                           Mỗi tài khoản chỉ dùng 1 lần

@@ -147,6 +147,7 @@ export async function fetchVoucherByCode(code: string): Promise<Voucher | null> 
 export async function validateVoucher(
   code: string,
   subtotal: number,
+  itemCount: number,
 ): Promise<{ ok: true; voucher: Voucher } | { ok: false; error: string }> {
   const normalized = code.trim().toUpperCase();
   if (!normalized) {
@@ -156,7 +157,7 @@ export async function validateVoucher(
     const res = await fetch(`${API_BASE}/vouchers/validate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
-      body: JSON.stringify({ code: normalized, subtotal }),
+      body: JSON.stringify({ code: normalized, subtotal, itemCount }),
       cache: 'no-store',
     });
     if (!res.ok) {

@@ -170,7 +170,7 @@ export const useCartStore = create<CartStore>()(
         }
 
         const summary = buildOrderSummary(items, null);
-        const result = await validateVoucher(appliedVoucher, summary.subtotal);
+        const result = await validateVoucher(appliedVoucher, summary.subtotal, summary.itemCount);
         if (result.ok) {
           set({ appliedVoucherData: result.voucher });
           return { ok: true };
@@ -194,7 +194,7 @@ export const useCartStore = create<CartStore>()(
         }
 
         const summary = buildOrderSummary(get().items, null);
-        const result = await validateVoucher(trimmed, summary.subtotal);
+        const result = await validateVoucher(trimmed, summary.subtotal, summary.itemCount);
         if (!result.ok) {
           set({ toast: { message: result.error, variant: 'error' } });
           return { ok: false, error: result.error };

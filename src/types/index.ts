@@ -132,6 +132,8 @@ export interface Voucher {
   discount: number;
   discountType: 'percentage' | 'fixed';
   minPurchase?: number;
+  /** Số sản phẩm tối thiểu trong đơn (tổng số lượng) để dùng được mã. */
+  minItems?: number;
   maxUses?: number;
   usedCount: number;
   expiresAt: Date;

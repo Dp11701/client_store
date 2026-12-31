@@ -502,6 +502,7 @@ export default function ProductDetailClient({
                     {promoVoucher.minPurchase
                       ? ` · Đơn từ ${formatVND(promoVoucher.minPurchase)}`
                       : ''}
+                    {promoVoucher.minItems ? ` · Đơn từ ${promoVoucher.minItems} sản phẩm` : ''}
                   </p>
                 </div>
                 <button

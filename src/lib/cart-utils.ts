@@ -17,8 +17,9 @@ export function makeCartLineId(productId: string, color: string, size: string) {
   return `${productId}::${color}::${size}`;
 }
 
-export function calculateVoucherDiscount(voucher: Voucher, subtotal: number): number {
+export function calculateVoucherDiscount(voucher: Voucher, subtotal: number, itemCount: number): number {
   if (voucher.minPurchase && subtotal < voucher.minPurchase) return 0;
+  if (voucher.minItems && itemCount < voucher.minItems) return 0;
   if (voucher.discountType === 'percentage') {
     return Math.round((subtotal * voucher.discount) / 100);
   }
@@ -38,7 +39,10 @@ export function buildOrderSummary(
   const productSavings = Math.max(0, originalSubtotal - subtotal);
 
   const activeVoucher = voucher?.isActive ? voucher : null;
-  const voucherDiscount = activeVoucher ? calculateVoucherDiscount(activeVoucher, subtotal) : 0;
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const voucherDiscount = activeVoucher
+    ? calculateVoucherDiscount(activeVoucher, subtotal, itemCount)
+    : 0;
 
   const shipping = DEFAULT_SHIP_FEE;
   const total = Math.max(0, subtotal - voucherDiscount + shipping);
@@ -52,6 +56,6 @@ export function buildOrderSummary(
     shipping,
     total,
     totalSavings,
-    itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
+    itemCount,
   };
 }
