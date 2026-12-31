@@ -11,8 +11,6 @@ import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types';
 
-const ANNOUNCEMENT = 'Miễn phí vận chuyển toàn quốc cho đơn từ 1.500.000đ. Đổi trả trong 14 ngày.';
-
 const navLink = 'text-[13px] text-(--tn-fg-2) hover:text-(--tn-fg-1) transition-colors duration-fast';
 const iconBtn =
   'relative w-9 h-9 rounded-circle flex items-center justify-center text-(--tn-fg-1) hover:bg-(--tn-bg-elevated) transition-colors duration-fast';
@@ -85,10 +83,6 @@ const Header: React.FC<HeaderProps> = ({ categories }) => {
 
   return (
     <>
-      <p className="text-eyebrow text-center text-(--tn-fg-2) border-b border-(--tn-border) px-4 py-2.5 leading-[1.5]">
-        {ANNOUNCEMENT}
-      </p>
-
       <header
         className="sticky top-0 z-40 bg-(--tn-bg-page) md:bg-(--tn-bg-page)/90 md:backdrop-blur-md"
         style={{ viewTransitionName: 'site-header' }}
